@@ -8,7 +8,7 @@ An ESP32 board that logs when Oomsjaak's Buizenbak is switched on, when it is sw
 
 Oomsjaak's Buizenbak powers the board. When Oomsjaak's Buizenbak is switched off, the board stays powered for a few seconds, while a separate signal on an input pin goes low at once. The board uses those seconds to write the `OFF` line.
 
-The date and time come from the internet (NTP), in the Europe/Amsterdam time zone.
+The date and time come from the internet (NTP), in the Europe/Amsterdam time zone. Adjustment for Daylight Savings time is done automatically.
 
 ## Hardware
 
