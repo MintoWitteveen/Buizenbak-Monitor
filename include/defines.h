@@ -35,8 +35,8 @@ void CheckNTP(void);                // call once a minute: asks again while ther
 extern bool SdReady;                // true while the SD card works
 uint8_t MintoSD(void);              // opens the card: returns 1 when it works
 uint8_t AppendFile(const char *FileName, const char *Text);
-bool FileOnCard(const char *FileName);
-size_t ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size);
+bool FileSize(const char *FileName, uint32_t *Size);    // false when the card doesn't work
+int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size);
 //=======================================================================================================================
 /*
  * Power log Stuff, see PowerLog.cpp. The card is only used by its task: only that task writes to it

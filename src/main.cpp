@@ -11,8 +11,9 @@ void setup() {
   Serial.println("\r\nStarting " HOSTNAME);
   Serial.printf("Reset reason: %s\r\n", RestartReason());
 
-  if (!SPIFFS.begin(true))
-    Serial.println("An Error has occurred while mounting SPIFFS");
+  // false: don't format on an error. That stops all tasks, the power log too, and wouldn't bring the web page back
+  if (!SPIFFS.begin(false))
+    Serial.println("Can't open SPIFFS, so no web page: run 'Upload Filesystem Image'");
   else if (!SPIFFS.exists(Html))    // SPIFFS.open() can't be used for this, it returns true for a missing file
     Serial.println("Html file not found in SPIFFS, run 'Upload Filesystem Image'");
 

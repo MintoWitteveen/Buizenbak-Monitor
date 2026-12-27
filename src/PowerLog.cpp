@@ -14,6 +14,8 @@
 #define SAMPLES_NEEDED    5             // the pin must be the same this many times in a row: 50 ms
 #define BOOT_SIGNAL_US    5000000LL     // pin high this soon after startup: Oomsjaak's Buizenbak was switched on at startup
 #define SD_RETRY_US       60000000LL    // try a missing card again after this long
+#define OFF_RETRY_US      100000LL      // but this soon while the OFF line waits: the board is about to lose its power
+#define OFF_RETRY_FOR_US  30000000LL    // until this long after switching off (then the board clearly keeps its power)
 
 // The current session, for the web page
 static portMUX_TYPE SessionLock = portMUX_INITIALIZER_UNLOCKED;
@@ -124,8 +126,6 @@ static void PowerLogTask(void *)
           offUs = changeUs;
           offPending = true;
           Serial.println("Oomsjaak's Buizenbak is switched off");
-          if (!SdReady)           // last chance, so don't wait for the next retry
-            MintoSD();
         }
       }
     }
@@ -135,7 +135,8 @@ static void PowerLogTask(void *)
     SessionStartUs = onUs;
     portEXIT_CRITICAL(&SessionLock);
 
-    if (!SdReady && now - sdTryUs >= SD_RETRY_US) {
+    bool hurry = offPending && now - offUs < OFF_RETRY_FOR_US;
+    if (!SdReady && now - sdTryUs >= (hurry ? OFF_RETRY_US : SD_RETRY_US)) {
       sdTryUs = now;
       MintoSD();
     }

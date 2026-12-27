@@ -33,17 +33,24 @@ static String processor(const String &var)
 // Sends POWER_LOG from the SD card, piece by piece so a large file fits
 static void SendLog(AsyncWebServerRequest *request, bool download)
 {
-  if (!SdReady) {
-    request->send(503, "text/plain", "No SD card");
+  uint32_t size;
+  if (!FileSize(POWER_LOG, &size)) {
+    request->send(503, "text/plain", "SD card missing or not working");
     return;
   }
-  if (!FileOnCard(POWER_LOG)) {
+  if (size == 0) {
     request->send(404, "text/plain", "Nothing logged yet");
     return;
   }
-  AsyncWebServerResponse *response = request->beginChunkedResponse("text/plain",
-    [](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
-      return ReadFile(POWER_LOG, index, buffer, maxLen);
+  // The size is sent first, so the browser knows when a part is missing
+  AsyncWebServerResponse *response = request->beginResponse("text/plain", size,
+    [request](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
+      int count = ReadFile(POWER_LOG, index, buffer, maxLen);
+      if (count > 0)
+        return count;
+      Serial.println("Can't read the log from the SD card, download stopped");
+      request->client()->abort();       // not close(): that deletes the request while the library still uses it
+      return 0;
     });
   if (download)
     response->addHeader("Content-Disposition", "attachment; filename=\"" POWER_LOG "\"");

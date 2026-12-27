@@ -76,22 +76,44 @@ uint8_t AppendFile(const char *FileName, const char *Text)
     return 1;
 }
 
-bool FileOnCard(const char *FileName)
+// Size of a file, 0 when it doesn't exist. Returns false when the card doesn't work
+bool FileSize(const char *FileName, uint32_t *Size)
 {
     SdGuard guard;
-    return SdReady && sd.exists(FileName);
+    *Size = 0;
+    if (!SdReady)
+        return false;
+    cid_t cid;
+    if (!sd.card()->readCID(&cid)) {    // ask the card itself: SdFat can answer from memory after the card is removed
+        SdReady = false;                // PowerLog.cpp retries MintoSD()
+        return false;
+    }
+    if (!sd.exists(FileName))
+        return true;
+    SdFile file;
+    if (!file.open(FileName, O_RDONLY)) {
+        SdReady = false;
+        return false;
+    }
+    *Size = file.fileSize();
+    file.close();
+    return true;
 }
 
-// Reads at most Size bytes, starting at Offset. Returns the number of bytes read: 0 at the end or on an error
-size_t ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size)
+// Reads at most Size bytes, starting at Offset. Returns the number of bytes read, or -1 on an error
+int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size)
 {
     SdGuard guard;
+    if (!SdReady)
+        return -1;
     SdFile file;
-    if (!SdReady || !file.open(FileName, O_RDONLY))
-        return 0;
-    int count = 0;
-    if (Offset < file.fileSize() && file.seekSet(Offset))
-        count = file.read(Buffer, Size);
-    file.close();
-    return count > 0 ? count : 0;
+    int count = -1;
+    if (file.open(FileName, O_RDONLY)) {
+        if (file.seekSet(Offset))
+            count = file.read(Buffer, Size);
+        file.close();
+    }
+    if (count < 0)
+        SdReady = false;                // PowerLog.cpp retries MintoSD()
+    return count;
 }
