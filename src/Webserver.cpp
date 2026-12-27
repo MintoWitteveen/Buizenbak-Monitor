@@ -22,7 +22,7 @@ static String CopyValue(const String &value)
 static String processor(const String &var)
 {
   if (var == "NAME")
-    return HOSTNAME;
+    return PAGE_TITLE;
   if (var == "DATETIME")
     return CopyValue(Str_Datetime);
   if (var == "COMPILED")

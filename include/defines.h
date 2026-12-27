@@ -7,7 +7,8 @@
 #include "SdFat.h"
 #include "ESPAsyncWebServer.h"
 
-#define HOSTNAME              "Buizenbak-Monitor"   // name of this board on the network and on the web page
+#define HOSTNAME              "Buizenbak-Monitor"   // name of this board on the network (no spaces or apostrophes)
+#define PAGE_TITLE            "Oomsjaak's Buizenbak"  // title of the web page
 #define WATCHDOG_TIMEOUT_S    30            // restart the board when loop() hangs this long
 
 //=======================================================================================================================
