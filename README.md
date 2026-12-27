@@ -1,0 +1,71 @@
+# Buizenbak-Monitor
+
+An ESP32 board that logs when a device is switched on, when it is switched off, and how long it was on. The log is kept on an SD card and can be viewed and downloaded from a web page served by the board.
+
+## How it works
+
+The device being monitored powers the board. When the device is switched off, the board stays powered for a few seconds, while a separate signal on an input pin goes low at once. The board uses those seconds to write the `OFF` line.
+
+The date and time come from the internet (NTP), in the Europe/Amsterdam time zone.
+
+## Hardware
+
+- ESP32-WROOM-32 development board (`esp32dev`)
+- SD card module (SPI)
+- A power supply that keeps the board running for a few seconds after the device is switched off
+
+| Connection | GPIO |
+|---|---|
+| Power signal from the device (high = on, low = off) | 27 |
+| SD MISO | 33 |
+| SD MOSI | 26 |
+| SD SCK | 25 |
+| SD CS | 32 |
+
+**GPIO27 accepts 3.3 V at most.** Use a voltage divider for a 5 V or 12 V signal, and connect the grounds of the device and the board.
+
+The SD card must be formatted as FAT or exFAT.
+
+## Installation
+
+You need [PlatformIO](https://platformio.org/) (for example the VS Code extension).
+
+1. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi networks. The board connects to the strongest one. `secrets.h` is not stored in Git.
+2. In `platformio.ini`, replace `SET_COM_PORT` with the port of your board, for example `COM5`.
+3. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
+4. Upload the program: **Upload**, or `pio run -t upload`.
+5. Open the serial monitor (115200 baud) to find the board's IP address.
+
+## Web page
+
+Open `http://<IP address of the board>/`. The page shows:
+
+- the current date and time
+- how long the device has been on in this session
+- **Show log**: the whole log as a table, newest first
+- **Download log**: saves `PowerLog.txt` to your computer
+
+| Address | Returns |
+|---|---|
+| `/` | the web page |
+| `/data` | date and time, on/off state and seconds on, as JSON |
+| `/log` | the log as plain text |
+| `/download` | the log as a file download |
+
+The page has no password: anyone on the same network can open it.
+
+## Files on the SD card
+
+`PowerLog.txt` has one line per event: date, time, `ON` or `OFF`, and for `OFF` the time the device was on (hours:minutes:seconds).
+
+```
+2026-12-26,20:15:03,ON
+2026-12-26,22:47:41,OFF,02:32:38
+```
+
+`Restarts.txt` has one line for each start of the board, with the reason (power on, crash, watchdog, brownout and so on). It is written once the time has been received, so a start without network time is not listed.
+
+## Limitations
+
+- The board has no battery-backed clock. Without Wi-Fi, or when the device is switched off before the time has been received, date and time are logged as `unknown`. The time the device was on is still recorded.
+- If the board restarts while the device stays on, a second `ON` line is written and the time on counts from that restart.
