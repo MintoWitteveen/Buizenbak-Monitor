@@ -1,0 +1,59 @@
+#pragma once
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WiFiMulti.h>
+#include <time.h>
+#include "SPIFFS.h"              // before SdFat.h, else FILE_READ and FILE_WRITE are defined twice
+#include "SdFat.h"
+#include "ESPAsyncWebServer.h"
+
+#define HOSTNAME              "ESP32_New"   // name of this board on the network: give each board its own
+#define WATCHDOG_TIMEOUT_S    30            // restart the board when loop() hangs this long
+
+//=======================================================================================================================
+/*
+ * Wifi Stuff. The networks and passwords are in secrets.h
+ */
+#define WIFI_CONNECT_TIMEOUT  30000   // ms, StartWifi() gives up after this and the board starts without Wi-Fi
+#define WIFI_RETRY_INTERVAL   60000   // ms between reconnect attempts while the Wi-Fi is down
+void StartWifi(void);
+uint8_t CheckWifi(void);            // call every second: returns 1 when connected, and reconnects when needed
+//=======================================================================================================================
+/*
+ * NTP Stuff. The time server and time zone are in NTP.cpp
+ */
+#define NTP_SETUP_TIMEOUT     10000   // ms, SetupNTP() gives up after this
+uint8_t SetupNTP(void);
+bool TimeIsSet(void);               // false until the first NTP time has arrived
+void CheckNTP(void);                // call once a minute: asks again while there is no time
+//=======================================================================================================================
+/*
+ * SD card Stuff. The pins are in SdFat.cpp
+ */
+#define RESTART_LOG           "Restarts.txt"  // one line per restart
+extern bool SdReady;                // true while the SD card works
+uint8_t MintoSD(void);              // opens the card: returns 1 when it works
+uint8_t AppendFile(const char *FileName, const char *Text);
+bool FileOnCard(const char *FileName);
+size_t ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size);
+//=======================================================================================================================
+/*
+ * Power log Stuff, see PowerLog.cpp. The card is only used by its task: only that task writes to it
+ */
+#define POWER_SENSE_PIN       27              // high (3.3 V max!) while the device is on, low when it is switched off
+#define POWER_LOG             "PowerLog.txt"
+void StartPowerLog(void);
+bool DeviceOnTime(uint32_t *seconds);   // true while the device is on; seconds = time on in this session
+const char *RestartReason(void);    // why the board (re)started
+//=======================================================================================================================
+/*
+ * WebServer Stuff. The web page is data/index.html: send it to the board with "Upload Filesystem Image"
+ */
+#define Html                  "/index.html"
+extern AsyncWebServer server;
+void SetupServerONs(void);
+extern String Str_Datetime;         // shown on the web page, updated every second
+// The web server runs in its own task: hold this lock (short!) when writing or reading the strings it shows
+extern SemaphoreHandle_t ValuesLock;
+#define LOCK_VALUES()         xSemaphoreTake(ValuesLock, portMAX_DELAY)
+#define UNLOCK_VALUES()       xSemaphoreGive(ValuesLock)

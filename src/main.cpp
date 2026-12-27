@@ -1,0 +1,61 @@
+#include "defines.h"
+#include <esp_task_wdt.h>
+
+String Str_Datetime;              // see defines.h
+SemaphoreHandle_t ValuesLock;     // guards the strings above, created at the start of setup()
+
+void setup() {
+  Serial.begin(115200);
+  StartPowerLog();                        // first: the device can be switched off while the Wi-Fi is still starting
+  ValuesLock = xSemaphoreCreateMutex();   // before the web server starts
+  Serial.println("\r\nStarting " HOSTNAME);
+  Serial.printf("Reset reason: %s\r\n", RestartReason());
+
+  if (!SPIFFS.begin(true))
+    Serial.println("An Error has occurred while mounting SPIFFS");
+  else if (!SPIFFS.exists(Html))    // SPIFFS.open() can't be used for this, it returns true for a missing file
+    Serial.println("Html file not found in SPIFFS, run 'Upload Filesystem Image'");
+
+  StartWifi();
+  SetupNTP();
+  SetupServerONs();
+  server.begin();
+
+  // your own setup code here
+
+
+  esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);    // last, so a slow start can't trigger it
+  enableLoopWDT();                                // loop() is now watched: restart if it hangs
+}
+
+void loop() {
+  static int oldsecond = -1, oldminute = -1;
+
+  time_t rawtime = time(nullptr);     // UTC, kept up to date in the background
+  struct tm now;
+  localtime_r(&rawtime, &now);        // local time, summer/winter time included
+
+  if (oldsecond != now.tm_sec) {      // things to do every second
+    oldsecond = now.tm_sec;
+
+    bool wifiOk = CheckWifi();
+    char text[32] = "Waiting for time...";
+    if (TimeIsSet())
+      strftime(text, sizeof(text), "%Y-%m-%d  %H:%M:%S", &now);
+    LOCK_VALUES();
+    Str_Datetime = text;
+    UNLOCK_VALUES();
+    Serial.printf("%s  %s\r\n", text, wifiOk ? "WiFi OK" : "no WiFi");
+
+    // your own code for every second here
+  }
+
+  if (oldminute != now.tm_min) {      // things to do every minute
+    oldminute = now.tm_min;
+    CheckNTP();
+    if (WiFi.status() == WL_CONNECTED)
+      Serial.printf("Connected to %s, IP %s\r\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
+
+    // your own code for every minute here
+  }
+}

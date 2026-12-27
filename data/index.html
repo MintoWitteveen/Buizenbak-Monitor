@@ -1,0 +1,133 @@
+<!DOCTYPE HTML><html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>%NAME%</title>
+  <!-- No percent signs in this file, except around the names that processor() in Webserver.cpp fills in -->
+  <style>
+    body { font-family: Arial; text-align: center; margin: 1rem; }
+    h2 { font-size: 2.5rem; }
+    .label { font-size: 1.1rem; color: #666; margin-bottom: 0; }
+    .value { font-size: 2rem; margin-top: 0.3rem; }
+    .button { display: inline-block; font-size: 1.1rem; margin: 0.4rem; padding: 0.7rem 1.4rem; border: 0;
+              border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; cursor: pointer; }
+    table { margin: 1rem auto; border-collapse: collapse; }
+    th, td { padding: 0.4rem 0.8rem; border-bottom: 1px solid #ddd; }
+    th { background: #f0f0f0; }
+    .small { font-size: 0.9rem; color: #666; }
+    #offline { display: none; color: #d00000; font-size: 1.5rem; font-weight: bold; }
+    .offline #offline { display: block; }
+    .offline #values { opacity: 0.3; }
+  </style>
+</head>
+<body>
+  <h2>%NAME%</h2>
+  <p id="offline">No connection, these are old values</p>
+  <div id="values">
+    <p class="label">Date and time</p>
+    <p class="value" id="datetime">%DATETIME%</p>
+    <p class="label">Device switched on for</p>
+    <p class="value" id="ontime">...</p>
+  </div>
+  <button class="button" id="show">Show log</button>
+  <a class="button" href="/download">Download log</a>
+  <p id="message"></p>
+  <table id="log" hidden>
+    <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="small">Compiled at: %COMPILED%</p>
+</body>
+<script>
+var failed = 0;           // requests in a row without an answer
+var deviceOn = false;
+
+function byId(id) { return document.getElementById(id); }
+
+function two(n) { return n < 10 ? "0" + n : "" + n; }
+
+function duration(seconds) {
+  var h = Math.floor(seconds / 3600);
+  var m = Math.floor(seconds / 60) - 60 * h;
+  var s = seconds - 3600 * h - 60 * m;
+  return two(h) + ":" + two(m) + ":" + two(s);
+}
+
+function noAnswer() {
+  failed++;
+  if (failed >= 3)
+    document.body.className = "offline";
+}
+
+function update() {
+  var xhttp = new XMLHttpRequest();
+  xhttp.onload = function() {
+    if (this.status != 200) {
+      noAnswer();
+      return;
+    }
+    var data = JSON.parse(this.responseText);
+    deviceOn = data.on;
+    byId("datetime").textContent = data.datetime;
+    byId("ontime").textContent = data.on ? duration(data.seconds) : "device is off";
+    failed = 0;
+    document.body.className = "";
+  };
+  xhttp.onerror   = noAnswer;
+  xhttp.ontimeout = noAnswer;
+  xhttp.open("GET", "/data", true);
+  xhttp.timeout = 3000;
+  xhttp.send();
+}
+
+// Combines the ON and OFF lines of the log file into one row per session
+function sessions(text) {
+  var rows = [], open = null;
+  text.split("\n").forEach(function(line) {
+    var f = line.trim().split(",");       // date,time,ON  or  date,time,OFF,duration
+    if (f.length < 3)
+      return;
+    var when = f[0] == "unknown" ? "unknown" : f[0] + "  " + f[1];
+    if (f[2] == "ON") {
+      open = [when, "not recorded", ""];
+      rows.push(open);
+    } else if (f[2] == "OFF") {
+      if (!open)
+        rows.push(open = ["not recorded", "", ""]);
+      open[1] = when;
+      open[2] = f[3] || "";
+      open = null;
+    }
+  });
+  if (open && deviceOn)
+    open[1] = "still on";
+  return rows.reverse();                  // newest first
+}
+
+byId("show").onclick = function() {
+  byId("message").textContent = "Loading...";
+  byId("log").hidden = true;
+  fetch("/log").then(function(response) {
+    return response.text().then(function(text) {
+      if (!response.ok) {
+        byId("message").textContent = text;
+        return;
+      }
+      var body = byId("log").tBodies[0];
+      body.textContent = "";
+      sessions(text).forEach(function(row) {
+        var tr = body.insertRow();
+        row.forEach(function(value) { tr.insertCell().textContent = value; });
+      });
+      byId("message").textContent = "";
+      byId("log").hidden = false;
+    });
+  }).catch(function() {
+    byId("message").textContent = "No answer from the board";
+  });
+};
+
+update();
+setInterval(update, 1000);
+</script>
+</html>
