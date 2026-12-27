@@ -34,7 +34,7 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 
 1. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi networks. The board connects to the strongest one. `secrets.h` is not stored in Git.
 2. In `platformio.ini`, set `upload_port` and `monitor_port` to the port of your board (now `COM5`).
-3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `DSCN8223.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
+3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `buizenbak.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
 4. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
 5. Upload the program: **Upload**, or `pio run -t upload`.
 6. Open the serial monitor (115200 baud) to find the board's IP address.
