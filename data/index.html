@@ -102,7 +102,7 @@ function update() {
 function sessions(text) {
   var rows = [], open = null;
   text.split("\n").forEach(function(line) {
-    var f = line.trim().split(",");       // date,time,ON  or  date,time,OFF,duration
+    var f = line.trim().split(",");       // date,time,ON  or  date,time,OFF,duration[,estimated]
     if (f.length < 3)
       return;
     var when = f[0] == "unknown" ? "unknown" : f[0] + "  " + f[1];
@@ -112,7 +112,7 @@ function sessions(text) {
     } else if (f[2] == "OFF") {
       if (!open)
         rows.push(open = ["not recorded", "", ""]);
-      open[1] = when;
+      open[1] = when + (f[4] ? " (" + f[4] + ")" : "");
       open[2] = f[3] || "";
       open = null;
     }

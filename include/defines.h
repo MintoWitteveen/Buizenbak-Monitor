@@ -35,14 +35,17 @@ void CheckNTP(void);                // call once a minute: asks again while ther
 extern bool SdReady;                // true while the SD card works
 uint8_t MintoSD(void);              // opens the card: returns 1 when it works
 uint8_t AppendFile(const char *FileName, const char *Text);
+bool OverwriteFile(const char *FileName, const char *Text);
+bool DeleteFile(const char *FileName);
 bool FileSize(const char *FileName, uint32_t *Size);    // false when the card doesn't work
 int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size);
 //=======================================================================================================================
 /*
- * Power log Stuff, see PowerLog.cpp. The card is only used by its task: only that task writes to it
+ * Power log Stuff, see PowerLog.cpp. Only its task writes to the SD card; the web server reads it
  */
 #define POWER_SENSE_PIN       27              // high (3.3 V max!) while Oomsjaak's Buizenbak is on, low when it is switched off
 #define POWER_LOG             "PowerLog.txt"
+#define SESSION_FILE          "Session.txt"   // the OFF line for a session that ends without one
 void StartPowerLog(void);
 bool DeviceOnTime(uint32_t *seconds);   // true while Oomsjaak's Buizenbak is on; seconds = time on in this session
 const char *RestartReason(void);    // why the board (re)started

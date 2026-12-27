@@ -1,9 +1,5 @@
 #include "defines.h"
 
-//https://github.com/greiman/SdFat/issues/105
-
-//https://links2004.github.io/Arduino/d1/dfe/class_sd_file.html
-
 SdFat sd;
 bool SdReady = false;     // also used in PowerLog.cpp: retry when false
 // SD card on the hardware SPI bus (VSPI), with its own pins. Chip select not on GPIO2: that is a boot strapping
@@ -12,8 +8,6 @@ const uint8_t SD_MISO_PIN = 33;
 const uint8_t SD_MOSI_PIN = 26;
 const uint8_t SD_SCK_PIN  = 25;
 const uint8_t SD_CHIP_SELECT_PIN = 32;
-
-
 
 /*
  * The card is used by the power log task and by the web server task, and SdFat can't be used by two at once.
@@ -74,6 +68,30 @@ uint8_t AppendFile(const char *FileName, const char *Text)
         return 0;
     }
     return 1;
+}
+
+// Writes Text over the start of the file. It doesn't empty the file first, so a power cut can't leave it empty
+bool OverwriteFile(const char *FileName, const char *Text)
+{
+    SdGuard guard;
+    if (!SdReady)
+        return false;
+    SdFile file;
+    bool ok = file.open(FileName, O_RDWR | O_CREAT);
+    if (ok) {
+        ok = file.print(Text) == strlen(Text);
+        ok = file.close() && ok;
+    }
+    if (!ok)
+        SdReady = false;                // PowerLog.cpp retries MintoSD()
+    return ok;
+}
+
+// True when the file is gone, also when it never existed
+bool DeleteFile(const char *FileName)
+{
+    SdGuard guard;
+    return SdReady && (!sd.exists(FileName) || sd.remove(FileName));
 }
 
 // Size of a file, 0 when it doesn't exist. Returns false when the card doesn't work

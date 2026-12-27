@@ -53,8 +53,8 @@ Open `http://<IP address of the board>/`. The page shows:
 |---|---|
 | `/` | the web page |
 | `/data` | date and time, on/off state and seconds on, as JSON |
-| `/log` | the log as plain text |
-| `/download` | the log as a file download |
+| `/log` | the last part of the log (2 KB, enough for the table) as plain text |
+| `/download` | the whole log as a file download |
 
 If the SD card is missing or broken, both buttons report "SD card missing or not working". If the card fails during a download, the download is broken off, so an incomplete file never looks complete.
 
@@ -69,6 +69,14 @@ The page has no password: anyone on the same network can open it.
 2026-12-26,22:47:41,OFF,02:32:38
 ```
 
+If the board stops without writing an `OFF` line, it adds one at the next start with `estimated` behind it. The real time can be up to about a minute later:
+
+```
+2026-12-27,22:38:05,OFF,00:31:24,estimated
+```
+
+For this the board keeps `Session.txt` up to date every minute while Oomsjaak's Buizenbak is on. Leave that file alone; the board removes it by itself.
+
 `Restarts.txt` has one line for each start of the board, with the reason (power on, crash, watchdog, brownout and so on). It is written once the time has been received, so a start without network time is not listed.
 
 If the card doesn't work, the board tries it again every minute. While an `OFF` line is waiting to be written it tries every 0.1 seconds, because the power is about to go.
@@ -76,4 +84,4 @@ If the card doesn't work, the board tries it again every minute. While an `OFF` 
 ## Limitations
 
 - The board has no battery-backed clock. Without Wi-Fi, or when Oomsjaak's Buizenbak is switched off before the time has been received, date and time are logged as `unknown`. The time Oomsjaak's Buizenbak was on is still recorded.
-- If the board restarts while Oomsjaak's Buizenbak stays on, a second `ON` line is written and the time on counts from that restart. The session before it has no `OFF` line and is shown as "not recorded" in the table. Uploading a new program or web page also restarts the board.
+- If the board restarts while Oomsjaak's Buizenbak stays on, a second `ON` line is written and the time on counts from that restart. The session before it gets an estimated `OFF` line. Without one, for example because the SD card was missing, the table shows "not recorded". Uploading a new program or web page also restarts the board.

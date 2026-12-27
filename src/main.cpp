@@ -22,9 +22,6 @@ void setup() {
   SetupServerONs();
   server.begin();
 
-  // your own setup code here
-
-
   esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);    // last, so a slow start can't trigger it
   enableLoopWDT();                                // loop() is now watched: restart if it hangs
 }
@@ -47,8 +44,6 @@ void loop() {
     Str_Datetime = text;
     UNLOCK_VALUES();
     Serial.printf("%s  %s\r\n", text, wifiOk ? "WiFi OK" : "no WiFi");
-
-    // your own code for every second here
   }
 
   if (oldminute != now.tm_min) {      // things to do every minute
@@ -56,7 +51,5 @@ void loop() {
     CheckNTP();
     if (WiFi.status() == WL_CONNECTED)
       Serial.printf("Connected to %s, IP %s\r\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
-
-    // your own code for every minute here
   }
 }

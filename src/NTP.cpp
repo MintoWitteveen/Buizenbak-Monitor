@@ -56,7 +56,7 @@ static bool AskTime(void)
     return false;
 }
 
-// Waits about NTP_SETUP_TIMEOUT ms at most for the first time. Without time loop() skips logging until it arrives.
+// Waits about NTP_SETUP_TIMEOUT ms at most for the first time. The board also works without time.
 uint8_t SetupNTP(void)
 {
     configTzTime(TZ_INFO, NTP_SERVER);
@@ -70,7 +70,7 @@ uint8_t SetupNTP(void)
     if (TimeIsSet())
         Serial.printf("Time from NTP received after %lu ms\r\n", (unsigned long)(millis() - start));
     else
-        Serial.println("No time from NTP yet, keeps trying in the background; no logging until then");
+        Serial.println("No time from NTP yet, keeps trying in the background");
     return TimeIsSet();
 }
 

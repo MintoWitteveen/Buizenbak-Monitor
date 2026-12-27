@@ -30,7 +30,12 @@ static String processor(const String &var)
   return String();
 }
 
-// Sends POWER_LOG from the SD card, piece by piece so a large file fits
+#define LOG_TAIL 2048     // bytes for Show log: more than the 20 entries (at most 72 bytes each) the web page shows
+
+/*
+ * Sends POWER_LOG from the SD card, piece by piece so a large file fits. The whole file as a download, otherwise only
+ * the end. That can start halfway a line, but those first lines are too old for the web page to show.
+ */
 static void SendLog(AsyncWebServerRequest *request, bool download)
 {
   uint32_t size;
@@ -42,10 +47,11 @@ static void SendLog(AsyncWebServerRequest *request, bool download)
     request->send(404, "text/plain", "Nothing logged yet");
     return;
   }
+  uint32_t start = (!download && size > LOG_TAIL) ? size - LOG_TAIL : 0;
   // The size is sent first, so the browser knows when a part is missing
-  AsyncWebServerResponse *response = request->beginResponse("text/plain", size,
-    [request](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
-      int count = ReadFile(POWER_LOG, index, buffer, maxLen);
+  AsyncWebServerResponse *response = request->beginResponse("text/plain", size - start,
+    [request, start](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
+      int count = ReadFile(POWER_LOG, start + index, buffer, maxLen);
       if (count > 0)
         return count;
       Serial.println("Can't read the log from the SD card, download stopped");

@@ -9,11 +9,15 @@
  * POWER_LOG, one line per event: date,time,ON   or   date,time,OFF,time it was on (hours:minutes:seconds)
  * Date and time come from NTP. The board has no clock of its own, so they are "unknown" when Oomsjaak's Buizenbak is
  * switched off before the first NTP time has arrived; the time it was on is still right.
+ *
+ * SESSION_FILE holds the OFF line to use when the board stops without logging one (a restart, or the power gone too
+ * soon). It is renewed every minute, and added to POWER_LOG at the next start with ",estimated" behind it.
  */
 #define SAMPLE_MS         10            // ms between readings of the pin
 #define SAMPLES_NEEDED    5             // the pin must be the same this many times in a row: 50 ms
 #define BOOT_SIGNAL_US    5000000LL     // pin high this soon after startup: Oomsjaak's Buizenbak was switched on at startup
 #define SD_RETRY_US       60000000LL    // try a missing card again after this long
+#define SESSION_SAVE_US   60000000LL    // time between updates of SESSION_FILE
 #define OFF_RETRY_US      100000LL      // but this soon while the OFF line waits: the board is about to lose its power
 #define OFF_RETRY_FOR_US  30000000LL    // until this long after switching off (then the board clearly keeps its power)
 
@@ -70,17 +74,63 @@ static bool LogOn(int64_t onUs)
   return true;
 }
 
-static bool LogOff(int64_t onUs, int64_t offUs)
+static void FormatOff(char *out, size_t size, int64_t onUs, int64_t offUs, const char *remark)
 {
   uint32_t seconds = (offUs - onUs + 500000) / 1000000;
-  char when[24], line[64];
+  char when[24];
   FormatMoment(when, sizeof(when), offUs);
-  snprintf(line, sizeof(line), "%s,OFF,%02u:%02u:%02u\r\n", when,
-           (unsigned)(seconds / 3600), (unsigned)(seconds / 60 % 60), (unsigned)(seconds % 60));
+  snprintf(out, size, "%s,OFF,%02u:%02u:%02u%s\r\n", when,
+           (unsigned)(seconds / 3600), (unsigned)(seconds / 60 % 60), (unsigned)(seconds % 60), remark);
+}
+
+static bool LogOff(int64_t onUs, int64_t offUs)
+{
+  char line[64];
+  FormatOff(line, sizeof(line), onUs, offUs, "");
   if (!AppendFile(POWER_LOG, line))
     return false;
   Serial.printf("Logged: %s", line);
   return true;
+}
+
+static void SaveSession(int64_t onUs, int64_t nowUs)
+{
+  char line[64];
+  FormatOff(line, sizeof(line), onUs, nowUs, ",estimated");
+  OverwriteFile(SESSION_FILE, line);
+}
+
+// True when the last line of POWER_LOG is an ON line
+static bool LastLineIsOn(void)
+{
+  uint32_t size;
+  uint8_t end[5];
+  return FileSize(POWER_LOG, &size) && size >= sizeof(end) &&
+         ReadFile(POWER_LOG, size - sizeof(end), end, sizeof(end)) == (int)sizeof(end) &&
+         memcmp(end, ",ON\r\n", sizeof(end)) == 0;
+}
+
+// Adds the estimated OFF line when the previous session has none. Returns false when the card failed
+static bool CloseSession(void)
+{
+  uint32_t size;
+  if (!FileSize(SESSION_FILE, &size))
+    return false;
+  if (size > 0) {
+    char line[64];
+    int count = ReadFile(SESSION_FILE, 0, (uint8_t *)line, sizeof(line) - 1);
+    if (count < 0)
+      return false;
+    line[count] = 0;
+    char *end = strchr(line, '\n');
+    if (end && strstr(line, ",OFF,") && LastLineIsOn()) {
+      end[1] = 0;
+      if (!AppendFile(POWER_LOG, line))
+        return false;
+      Serial.printf("Previous session had no OFF line, logged: %s", line);
+    }
+  }
+  return DeleteFile(SESSION_FILE);
 }
 
 // One line per restart of the board in RESTART_LOG, to see crashes and watchdog restarts
@@ -99,7 +149,8 @@ static void PowerLogTask(void *)
   bool offPending = false;        // the OFF line still has to be written
   bool restartLogged = false;
   bool firstOn = true;
-  int64_t onUs = 0, offUs = 0, changeUs = 0, sdTryUs = 0;
+  int closeTries = 3;             // attempts left to close the previous session; limited, so it can't block the log
+  int64_t onUs = 0, offUs = 0, changeUs = 0, sdTryUs = 0, savedUs = 0;
   int samples = 0;                // readings in a row that differ from deviceOn
 
   MintoSD();
@@ -121,6 +172,8 @@ static void PowerLogTask(void *)
           firstOn = false;
           onPending = true;
           offPending = false;
+          closeTries = 3;         // in case the last OFF line could not be written
+          savedUs = now - SESSION_SAVE_US;
           Serial.println("Oomsjaak's Buizenbak is on");
         } else {
           offUs = changeUs;
@@ -142,11 +195,17 @@ static void PowerLogTask(void *)
     }
 
     if (SdReady) {
+      if (closeTries > 0)
+        closeTries = CloseSession() ? 0 : closeTries - 1;
       // The ON line waits for the NTP time, but not when Oomsjaak's Buizenbak is switched off before that
       if (onPending && (TimeIsSet() || offPending))
         onPending = !LogOn(onUs);
       if (offPending && !onPending)
         offPending = !LogOff(onUs, offUs);
+      if (deviceOn && !onPending && samples == 0 && now - savedUs >= SESSION_SAVE_US) {
+        savedUs = now;
+        SaveSession(onUs, now);
+      }
       if (!restartLogged && TimeIsSet() && !offPending)
         restartLogged = LogRestart();
     }
