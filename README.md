@@ -44,7 +44,7 @@ Open `http://<IP address of the board>/`. The page shows:
 
 - the current date and time
 - how long Oomsjaak's Buizenbak has been on in this session
-- **Show log**: the whole log as a table, newest first
+- **Show log**: the last 20 entries of the log as a table, newest first
 - **Download log**: saves `PowerLog.txt` to your computer
 
 | Address | Returns |

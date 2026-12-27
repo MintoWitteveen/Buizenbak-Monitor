@@ -101,7 +101,7 @@ function sessions(text) {
   });
   if (open && deviceOn)
     open[1] = "still on";
-  return rows.reverse();                  // newest first
+  return rows.slice(-20).reverse();       // the last 20, newest first
 }
 
 byId("show").onclick = function() {
