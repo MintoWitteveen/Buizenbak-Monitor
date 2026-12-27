@@ -63,6 +63,9 @@ void SetupServerONs(void)
                   "\",\"on\":" + (on ? "true" : "false") + ",\"seconds\":" + seconds + "}";
     request->send(200, "application/json", json);
   });
+  server.on("/DSCN8223.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {
+    request->send(SPIFFS, "/DSCN8223.jpg", "image/jpeg");
+  });
   // Route for root / web page
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
     request->send(SPIFFS, Html, String(), false, processor);

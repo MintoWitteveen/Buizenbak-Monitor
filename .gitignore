@@ -5,3 +5,7 @@
 .vscode/ipch
 # Wi-Fi passwords
 include/secrets.h
+# original photos; the web page uses smaller copies in data
+pictures/
+# photo on the web page: kept out of the public repository
+data/DSCN8223.jpg

@@ -7,6 +7,8 @@
   <style>
     body { font-family: Arial; text-align: center; margin: 1rem; }
     h2 { font-size: 2.5rem; }
+    .header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.5rem; }
+    .header img { max-width: 95vw; height: auto; }   /* smaller on a phone; it then moves below the title */
     .label { font-size: 1.1rem; color: #666; margin-bottom: 0; }
     .value { font-size: 2rem; margin-top: 0.3rem; }
     .button { display: inline-block; font-size: 1.1rem; margin: 0.4rem; padding: 0.7rem 1.4rem; border: 0;
@@ -21,7 +23,10 @@
   </style>
 </head>
 <body>
-  <h2>%NAME%</h2>
+  <div class="header">
+    <h2>%NAME%</h2>
+    <img src="/DSCN8223.jpg" width="400" height="300" alt="Oomsjaak's Buizenbak">
+  </div>
   <p id="offline">No connection, these are old values</p>
   <div id="values">
     <p class="value" id="datetime">%DATETIME%</p>
