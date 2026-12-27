@@ -40,10 +40,10 @@ size_t ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t S
 /*
  * Power log Stuff, see PowerLog.cpp. The card is only used by its task: only that task writes to it
  */
-#define POWER_SENSE_PIN       27              // high (3.3 V max!) while the device is on, low when it is switched off
+#define POWER_SENSE_PIN       27              // high (3.3 V max!) while Oomsjaak's Buizenbak is on, low when it is switched off
 #define POWER_LOG             "PowerLog.txt"
 void StartPowerLog(void);
-bool DeviceOnTime(uint32_t *seconds);   // true while the device is on; seconds = time on in this session
+bool DeviceOnTime(uint32_t *seconds);   // true while Oomsjaak's Buizenbak is on; seconds = time on in this session
 const char *RestartReason(void);    // why the board (re)started
 //=======================================================================================================================
 /*

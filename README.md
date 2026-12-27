@@ -1,10 +1,10 @@
 # Buizenbak-Monitor
 
-An ESP32 board that logs when a device is switched on, when it is switched off, and how long it was on. The log is kept on an SD card and can be viewed and downloaded from a web page served by the board.
+An ESP32 board that logs when Oomsjaak's Buizenbak is switched on, when it is switched off, and how long it was on. The log is kept on an SD card and can be viewed and downloaded from a web page served by the board.
 
 ## How it works
 
-The device being monitored powers the board. When the device is switched off, the board stays powered for a few seconds, while a separate signal on an input pin goes low at once. The board uses those seconds to write the `OFF` line.
+Oomsjaak's Buizenbak powers the board. When Oomsjaak's Buizenbak is switched off, the board stays powered for a few seconds, while a separate signal on an input pin goes low at once. The board uses those seconds to write the `OFF` line.
 
 The date and time come from the internet (NTP), in the Europe/Amsterdam time zone.
 
@@ -12,17 +12,17 @@ The date and time come from the internet (NTP), in the Europe/Amsterdam time zon
 
 - ESP32-WROOM-32 development board (`esp32dev`)
 - SD card module (SPI)
-- A power supply that keeps the board running for a few seconds after the device is switched off
+- A power supply that keeps the board running for a few seconds after Oomsjaak's Buizenbak is switched off
 
 | Connection | GPIO |
 |---|---|
-| Power signal from the device (high = on, low = off) | 27 |
+| Power signal from Oomsjaak's Buizenbak (high = on, low = off) | 27 |
 | SD MISO | 33 |
 | SD MOSI | 26 |
 | SD SCK | 25 |
 | SD CS | 32 |
 
-**GPIO27 accepts 3.3 V at most.** Use a voltage divider for a 5 V or 12 V signal, and connect the grounds of the device and the board.
+**GPIO27 accepts 3.3 V at most.** Use a voltage divider for a 5 V or 12 V signal, and connect the grounds of Oomsjaak's Buizenbak and the board.
 
 The SD card must be formatted as FAT or exFAT.
 
@@ -41,7 +41,7 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 Open `http://<IP address of the board>/`. The page shows:
 
 - the current date and time
-- how long the device has been on in this session
+- how long Oomsjaak's Buizenbak has been on in this session
 - **Show log**: the whole log as a table, newest first
 - **Download log**: saves `PowerLog.txt` to your computer
 
@@ -56,7 +56,7 @@ The page has no password: anyone on the same network can open it.
 
 ## Files on the SD card
 
-`PowerLog.txt` has one line per event: date, time, `ON` or `OFF`, and for `OFF` the time the device was on (hours:minutes:seconds).
+`PowerLog.txt` has one line per event: date, time, `ON` or `OFF`, and for `OFF` the time Oomsjaak's Buizenbak was on (hours:minutes:seconds).
 
 ```
 2026-12-26,20:15:03,ON
@@ -67,5 +67,5 @@ The page has no password: anyone on the same network can open it.
 
 ## Limitations
 
-- The board has no battery-backed clock. Without Wi-Fi, or when the device is switched off before the time has been received, date and time are logged as `unknown`. The time the device was on is still recorded.
-- If the board restarts while the device stays on, a second `ON` line is written and the time on counts from that restart.
+- The board has no battery-backed clock. Without Wi-Fi, or when Oomsjaak's Buizenbak is switched off before the time has been received, date and time are logged as `unknown`. The time Oomsjaak's Buizenbak was on is still recorded.
+- If the board restarts while Oomsjaak's Buizenbak stays on, a second `ON` line is written and the time on counts from that restart.

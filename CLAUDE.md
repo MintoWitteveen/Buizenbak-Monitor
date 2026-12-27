@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-ESP32 (Arduino framework, PlatformIO) firmware that logs when a device is switched on and off. See README.md for wiring, the log format and the web page.
+ESP32 (Arduino framework, PlatformIO) firmware that logs when Oomsjaak's Buizenbak is switched on and off. See README.md for wiring, the log format and the web page.
 
 ## Commands
 

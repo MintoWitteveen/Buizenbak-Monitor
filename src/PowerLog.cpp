@@ -2,17 +2,17 @@
 #include <esp_timer.h>
 
 /*
- * Logs when the device that powers this board is switched on and off.
+ * Logs when Oomsjaak's Buizenbak, which powers this board, is switched on and off.
  * This runs in its own task with a higher priority than loop(), so the Wi-Fi, which can block for many seconds,
  * never delays the power-off line. Only this task writes to the SD card; the web server reads it.
  *
  * POWER_LOG, one line per event: date,time,ON   or   date,time,OFF,time it was on (hours:minutes:seconds)
- * Date and time come from NTP. The board has no clock of its own, so they are "unknown" when the device is
+ * Date and time come from NTP. The board has no clock of its own, so they are "unknown" when Oomsjaak's Buizenbak is
  * switched off before the first NTP time has arrived; the time it was on is still right.
  */
 #define SAMPLE_MS         10            // ms between readings of the pin
 #define SAMPLES_NEEDED    5             // the pin must be the same this many times in a row: 50 ms
-#define BOOT_SIGNAL_US    5000000LL     // pin high this soon after startup: the device was switched on at startup
+#define BOOT_SIGNAL_US    5000000LL     // pin high this soon after startup: Oomsjaak's Buizenbak was switched on at startup
 #define SD_RETRY_US       60000000LL    // try a missing card again after this long
 
 // The current session, for the web page
@@ -119,11 +119,11 @@ static void PowerLogTask(void *)
           firstOn = false;
           onPending = true;
           offPending = false;
-          Serial.println("Device is on");
+          Serial.println("Oomsjaak's Buizenbak is on");
         } else {
           offUs = changeUs;
           offPending = true;
-          Serial.println("Device is switched off");
+          Serial.println("Oomsjaak's Buizenbak is switched off");
           if (!SdReady)           // last chance, so don't wait for the next retry
             MintoSD();
         }
@@ -141,7 +141,7 @@ static void PowerLogTask(void *)
     }
 
     if (SdReady) {
-      // The ON line waits for the NTP time, but not when the device is switched off before that
+      // The ON line waits for the NTP time, but not when Oomsjaak's Buizenbak is switched off before that
       if (onPending && (TimeIsSet() || offPending))
         onPending = !LogOn(onUs);
       if (offPending && !onPending)
@@ -156,6 +156,6 @@ static void PowerLogTask(void *)
 
 void StartPowerLog(void)
 {
-  pinMode(POWER_SENSE_PIN, INPUT_PULLDOWN);   // reads low when the device doesn't drive the pin
+  pinMode(POWER_SENSE_PIN, INPUT_PULLDOWN);   // reads low when Oomsjaak's Buizenbak doesn't drive the pin
   xTaskCreatePinnedToCore(PowerLogTask, "PowerLog", 8192, nullptr, 5, nullptr, 1);
 }

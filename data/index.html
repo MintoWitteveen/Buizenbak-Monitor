@@ -26,7 +26,7 @@
   <div id="values">
     <p class="label">Date and time</p>
     <p class="value" id="datetime">%DATETIME%</p>
-    <p class="label">Device switched on for</p>
+    <p class="label">Oomsjaak's Buizenbak switched on for</p>
     <p class="value" id="ontime">...</p>
   </div>
   <button class="button" id="show">Show log</button>
@@ -69,7 +69,7 @@ function update() {
     var data = JSON.parse(this.responseText);
     deviceOn = data.on;
     byId("datetime").textContent = data.datetime;
-    byId("ontime").textContent = data.on ? duration(data.seconds) : "device is off";
+    byId("ontime").textContent = data.on ? duration(data.seconds) : "Oomsjaak's Buizenbak is off";
     failed = 0;
     document.body.className = "";
   };

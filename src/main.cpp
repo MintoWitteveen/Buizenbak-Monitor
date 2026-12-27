@@ -6,7 +6,7 @@ SemaphoreHandle_t ValuesLock;     // guards the strings above, created at the st
 
 void setup() {
   Serial.begin(115200);
-  StartPowerLog();                        // first: the device can be switched off while the Wi-Fi is still starting
+  StartPowerLog();                        // first: Oomsjaak's Buizenbak can be switched off while the Wi-Fi is still starting
   ValuesLock = xSemaphoreCreateMutex();   // before the web server starts
   Serial.println("\r\nStarting " HOSTNAME);
   Serial.printf("Reset reason: %s\r\n", RestartReason());
