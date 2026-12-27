@@ -16,7 +16,7 @@ If `pio` is not on the PATH: `~/.platformio/penv/Scripts/pio.exe`.
 
 There are no automated tests. Check a change by building it; behaviour can only be checked on the board.
 
-`upload_port` and `monitor_port` in `platformio.ini` are placeholders (`SET_COM_PORT`). Don't upload without knowing the port: other boards may be connected to this PC.
+The board is a LilyGO TTGO T-Display on COM5; its display is deliberately unused. Don't upload to another port: other boards may be connected to this PC.
 
 ## Layout
 

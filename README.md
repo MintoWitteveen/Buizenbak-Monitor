@@ -12,7 +12,7 @@ The date and time come from the internet (NTP), in the Europe/Amsterdam time zon
 
 ## Hardware
 
-- ESP32-WROOM-32 development board (`esp32dev`)
+- LilyGO TTGO T-Display ESP32 board (`ttgo-t1`); its display is not used
 - SD card module (SPI)
 - A power supply that keeps the board running for a few seconds after Oomsjaak's Buizenbak is switched off
 
@@ -33,7 +33,7 @@ The SD card must be formatted as FAT or exFAT.
 You need [PlatformIO](https://platformio.org/) (for example the VS Code extension).
 
 1. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi networks. The board connects to the strongest one. `secrets.h` is not stored in Git.
-2. In `platformio.ini`, replace `SET_COM_PORT` with the port of your board, for example `COM5`.
+2. In `platformio.ini`, set `upload_port` and `monitor_port` to the port of your board (now `COM5`).
 3. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
 4. Upload the program: **Upload**, or `pio run -t upload`.
 5. Open the serial monitor (115200 baud) to find the board's IP address.
