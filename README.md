@@ -2,6 +2,8 @@
 
 An ESP32 board that logs when Oomsjaak's Buizenbak is switched on, when it is switched off, and how long it was on. The log is kept on an SD card and can be viewed and downloaded from a web page served by the board.
 
+**Note that this digital device DOES NOT connect to or even impact the analog (sound) part of the Buizenbak, it is completely isolated from that.**
+
 ## How it works
 
 Oomsjaak's Buizenbak powers the board. When Oomsjaak's Buizenbak is switched off, the board stays powered for a few seconds, while a separate signal on an input pin goes low at once. The board uses those seconds to write the `OFF` line.
