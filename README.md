@@ -34,16 +34,18 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 
 1. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi networks. The board connects to the strongest one. `secrets.h` is not stored in Git.
 2. In `platformio.ini`, set `upload_port` and `monitor_port` to the port of your board (now `COM5`).
-3. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
-4. Upload the program: **Upload**, or `pio run -t upload`.
-5. Open the serial monitor (115200 baud) to find the board's IP address.
+3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `DSCN8223.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
+4. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
+5. Upload the program: **Upload**, or `pio run -t upload`.
+6. Open the serial monitor (115200 baud) to find the board's IP address.
 
 ## Web page
 
 Open `http://<IP address of the board>/`. The page shows:
 
+- a picture of Oomsjaak's Buizenbak, its birthdate and its age
 - the current date and time
-- how long Oomsjaak's Buizenbak has been on in this session
+- how long Oomsjaak's Buizenbak has been on in this session, or that it is off
 - **Show log**: the last 20 entries of the log as a table, newest first
 - **Download log**: saves `PowerLog.txt` to your computer
 
@@ -53,6 +55,8 @@ Open `http://<IP address of the board>/`. The page shows:
 | `/data` | date and time, on/off state and seconds on, as JSON |
 | `/log` | the log as plain text |
 | `/download` | the log as a file download |
+
+If the SD card is missing or broken, both buttons report "SD card missing or not working". If the card fails during a download, the download is broken off, so an incomplete file never looks complete.
 
 The page has no password: anyone on the same network can open it.
 
@@ -67,7 +71,9 @@ The page has no password: anyone on the same network can open it.
 
 `Restarts.txt` has one line for each start of the board, with the reason (power on, crash, watchdog, brownout and so on). It is written once the time has been received, so a start without network time is not listed.
 
+If the card doesn't work, the board tries it again every minute. While an `OFF` line is waiting to be written it tries every 0.1 seconds, because the power is about to go.
+
 ## Limitations
 
 - The board has no battery-backed clock. Without Wi-Fi, or when Oomsjaak's Buizenbak is switched off before the time has been received, date and time are logged as `unknown`. The time Oomsjaak's Buizenbak was on is still recorded.
-- If the board restarts while Oomsjaak's Buizenbak stays on, a second `ON` line is written and the time on counts from that restart.
+- If the board restarts while Oomsjaak's Buizenbak stays on, a second `ON` line is written and the time on counts from that restart. The session before it has no `OFF` line and is shown as "not recorded" in the table. Uploading a new program or web page also restarts the board.
