@@ -28,8 +28,8 @@
   <p id="offline">No connection, these are old values</p>
   <div id="values">
     <p class="value" id="datetime">%DATETIME%</p>
-    <p class="label">Oomsjaak's Buizenbak switched on for</p>
-    <p class="value" id="ontime">...</p>
+    <p><span class="label" id="onlabel">Oomsjaak's Buizenbak switched on for</span>
+       <span class="value" id="ontime">...</span></p>
   </div>
   <button class="button" id="show">Show log</button>
   <a class="button" href="/download">Download log</a>
@@ -71,6 +71,7 @@ function update() {
     var data = JSON.parse(this.responseText);
     deviceOn = data.on;
     byId("datetime").textContent = data.datetime;
+    byId("onlabel").hidden = !data.on;       // "is off" reads wrong after "switched on for"
     byId("ontime").textContent = data.on ? duration(data.seconds) : "Oomsjaak's Buizenbak is off";
     failed = 0;
     document.body.className = "";
