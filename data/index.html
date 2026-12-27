@@ -12,11 +12,12 @@
     .value { font-size: 2rem; margin-top: 0.3rem; }
     #datetime { margin-bottom: 0; }          /* the on-time line follows directly */
     #datetime + p { margin-top: 0; }
-    .button { display: inline-block; font-size: 1.1rem; margin: 0.4rem; padding: 0.7rem 1.4rem; border: 0;
-              border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; cursor: pointer; }
+    .button { display: inline-block; font-size: 0.9rem; font-weight: normal; padding: 0.4rem 0.8rem; white-space: nowrap;
+              border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; }
     table { margin: 1rem auto; border-collapse: collapse; }
     th, td { padding: 0.4rem 0.8rem; border-bottom: 1px solid #ddd; }
     th { background: #f0f0f0; }
+    @media (max-width: 700px) { th, td { padding: 0.4rem 0.2rem; font-size: 0.85rem; } .button { padding: 0.4rem; } }   /* phone */
     .small { font-size: 0.9rem; color: #666; }
     #offline { display: none; color: #d00000; font-size: 1.5rem; font-weight: bold; }
     .offline #offline { display: block; }
@@ -34,18 +35,17 @@
     <p><span class="label" id="onlabel">Oomsjaak's Buizenbak switched on for</span>
        <span class="value" id="ontime">...</span></p>
   </div>
-  <button class="button" id="show">Show log</button>
-  <a class="button" href="/download">Download log</a>
-  <p id="message"></p>
-  <table id="log" hidden>
-    <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th></tr></thead>
+  <table id="log">
+    <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th>
+      <th><a class="button" href="/download">Download log</a></th></tr></thead>
     <tbody></tbody>
   </table>
+  <p id="message">Loading the log...</p>
   <p class="small">Compiled at: %COMPILED%</p>
 </body>
 <script>
 var failed = 0;           // requests in a row without an answer
-var deviceOn = false;
+var deviceOn = null;      // null: not known yet
 
 function byId(id) { return document.getElementById(id); }
 
@@ -84,7 +84,10 @@ function update() {
       return;
     }
     var data = JSON.parse(this.responseText);
-    deviceOn = data.on;
+    if (data.on !== deviceOn) {              // switched on or off: give the board a second to write its log
+      setTimeout(showLog, deviceOn === null ? 0 : 1000);
+      deviceOn = data.on;
+    }
     byId("datetime").textContent = data.datetime;
     byId("onlabel").hidden = !data.on;       // "is off" reads wrong after "switched on for"
     byId("ontime").textContent = data.on ? duration(data.seconds) : "Oomsjaak's Buizenbak is off";
@@ -122,31 +125,26 @@ function sessions(text) {
   return rows.slice(-20).reverse();       // the last 20, newest first
 }
 
-byId("show").onclick = function() {
-  byId("message").textContent = "Loading...";
-  byId("log").hidden = true;
+function showLog() {
   fetch("/log").then(function(response) {
     return response.text().then(function(text) {
-      if (!response.ok) {
-        byId("message").textContent = text;
-        return;
-      }
       var body = byId("log").tBodies[0];
       body.textContent = "";
+      byId("message").textContent = response.ok ? "" : text;    // the text is the error then
+      if (!response.ok)
+        return;
       sessions(text).forEach(function(row) {
         var tr = body.insertRow();
         row.forEach(function(value) { tr.insertCell().textContent = value; });
+        tr.insertCell();                     // below the download button
       });
-      byId("message").textContent = "";
-      byId("log").hidden = false;
     });
-  }).catch(function() {
-    byId("message").textContent = "No answer from the board";
-  });
-};
+  }).catch(function() {});                   // no answer: keep the old rows, update() shows the warning
+}
 
 update();
 setInterval(update, 1000);
+setInterval(showLog, 30000);
 showAge();
 setInterval(showAge, 1000);
 </script>

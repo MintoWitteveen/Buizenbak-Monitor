@@ -30,7 +30,7 @@ static String processor(const String &var)
   return String();
 }
 
-#define LOG_TAIL 2048     // bytes for Show log: more than the 20 entries (at most 72 bytes each) the web page shows
+#define LOG_TAIL 2048     // bytes for the table: more than the 20 entries (at most 72 bytes each) the web page shows
 
 /*
  * Sends POWER_LOG from the SD card, piece by piece so a large file fits. The whole file as a download, otherwise only

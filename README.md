@@ -46,7 +46,7 @@ Open `http://<IP address of the board>/`. The page shows:
 - a picture of Oomsjaak's Buizenbak, its birthdate and its age
 - the current date and time
 - how long Oomsjaak's Buizenbak has been on in this session, or that it is off
-- **Show log**: the last 20 entries of the log as a table, newest first
+- the last 20 entries of the log as a table, newest first; it refreshes by itself
 - **Download log**: saves `PowerLog.txt` to your computer
 
 | Address | Returns |
@@ -56,7 +56,7 @@ Open `http://<IP address of the board>/`. The page shows:
 | `/log` | the last part of the log (2 KB, enough for the table) as plain text |
 | `/download` | the whole log as a file download |
 
-If the SD card is missing or broken, both buttons report "SD card missing or not working". If the card fails during a download, the download is broken off, so an incomplete file never looks complete.
+If the SD card is missing or broken, the page shows "SD card missing or not working" below the table header. If the card fails during a download, the download is broken off, so an incomplete file never looks complete.
 
 The page has no password: anyone on the same network can open it.
 
