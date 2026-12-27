@@ -7,7 +7,7 @@
 #include "SdFat.h"
 #include "ESPAsyncWebServer.h"
 
-#define HOSTNAME              "ESP32_New"   // name of this board on the network: give each board its own
+#define HOSTNAME              "Buizenbak-Monitor"   // name of this board on the network and on the web page
 #define WATCHDOG_TIMEOUT_S    30            // restart the board when loop() hangs this long
 
 //=======================================================================================================================
