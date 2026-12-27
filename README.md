@@ -56,7 +56,7 @@ Open `http://<IP address of the board>/`. The page shows:
 | `/log` | the last part of the log (2 KB, enough for the table) as plain text |
 | `/download` | the whole log as a file download |
 
-If the SD card is missing or broken, the page shows "SD card missing or not working" below the table header. If the card fails during a download, the download is broken off, so an incomplete file never looks complete.
+If the SD card is missing or broken, the page shows "SD card missing or not working" below the table. If the card fails during a download, the download is broken off, so an incomplete file never looks complete.
 
 The page has no password: anyone on the same network can open it.
 

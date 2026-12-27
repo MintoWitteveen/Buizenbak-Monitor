@@ -12,12 +12,12 @@
     .value { font-size: 2rem; margin-top: 0.3rem; }
     #datetime { margin-bottom: 0; }          /* the on-time line follows directly */
     #datetime + p { margin-top: 0; }
-    .button { display: inline-block; font-size: 0.9rem; font-weight: normal; padding: 0.4rem 0.8rem; white-space: nowrap;
+    .button { display: inline-block; font-size: 1.1rem; padding: 0.7rem 1.4rem;
               border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; }
     table { margin: 1rem auto; border-collapse: collapse; }
     th, td { padding: 0.4rem 0.8rem; border-bottom: 1px solid #ddd; }
     th { background: #f0f0f0; }
-    @media (max-width: 700px) { th, td { padding: 0.4rem 0.2rem; font-size: 0.85rem; } .button { padding: 0.4rem; } }   /* phone */
+    @media (max-width: 700px) { th, td { padding: 0.4rem 0.2rem; font-size: 0.85rem; } }   /* phone */
     .small { font-size: 0.9rem; color: #666; }
     #offline { display: none; color: #d00000; font-size: 1.5rem; font-weight: bold; }
     .offline #offline { display: block; }
@@ -36,11 +36,11 @@
        <span class="value" id="ontime">...</span></p>
   </div>
   <table id="log">
-    <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th>
-      <th><a class="button" href="/download">Download log</a></th></tr></thead>
+    <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th></tr></thead>
     <tbody></tbody>
   </table>
   <p id="message">Loading the log...</p>
+  <a class="button" href="/download">Download log</a>
   <p class="small">Compiled at: %COMPILED%</p>
 </body>
 <script>
@@ -136,7 +136,6 @@ function showLog() {
       sessions(text).forEach(function(row) {
         var tr = body.insertRow();
         row.forEach(function(value) { tr.insertCell().textContent = value; });
-        tr.insertCell();                     // below the download button
       });
     });
   }).catch(function() {});                   // no answer: keep the old rows, update() shows the warning
