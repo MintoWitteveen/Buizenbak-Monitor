@@ -3,8 +3,8 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
-# Wi-Fi passwords
-include/secrets.h
+# Wi-Fi passwords (the real file belongs on the SD card)
+Wifi.txt
 # original photos; the web page uses smaller copies in data
 pictures/
 # photo on the web page: kept out of the public repository

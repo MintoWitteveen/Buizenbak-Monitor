@@ -43,6 +43,6 @@ The board is a LilyGO TTGO T-Display on COM5; its display is deliberately unused
 - **`data/index.html`** must not contain percent signs other than the `%NAME%` placeholders: the template processor treats them as placeholders (no CSS percentages, no JavaScript modulo). After changing it, the filesystem image must be uploaded again.
 - **Include order** in `defines.h`: `SPIFFS.h` before `SdFat.h`.
 - **Time** may be unavailable. Check `TimeIsSet()` before using it; the log writes `unknown`.
-- `include/secrets.h` holds Wi-Fi passwords. It is in `.gitignore`: never commit it or print its contents.
+- **Wi-Fi networks** are in `Wifi.txt` on the SD card, read by `LoadNetworks()` in `Wifi.cpp`; `Wifi.example.txt` shows the format. Never commit a real `Wifi.txt`, print passwords, or serve the file from the web server.
 - Library and platform versions are pinned in `platformio.ini`; don't upgrade them without being asked.
 - Project code is built with `-Wall -Wextra` and compiles without warnings. Keep it that way.

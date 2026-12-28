@@ -32,7 +32,7 @@ The SD card must be formatted as FAT or exFAT.
 
 You need [PlatformIO](https://platformio.org/) (for example the VS Code extension).
 
-1. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi networks. The board connects to the strongest one. `secrets.h` is not stored in Git.
+1. Copy `Wifi.example.txt` to the SD card as `Wifi.txt` and fill in your Wi-Fi networks (see [Wi-Fi networks](#wi-fi-networks)). Put the card in the board.
 2. In `platformio.ini`, set `upload_port` and `monitor_port` to the port of your board (now `COM5`).
 3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `buizenbak.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
 4. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
@@ -64,6 +64,24 @@ If the SD card is missing or broken, the page shows "SD card missing or not work
 The page has no password: anyone on the same network can open it.
 
 ## Files on the SD card
+
+### Wi-Fi networks
+
+`Wifi.txt` has one line per network: the name, a comma and the password. The board connects to the strongest one.
+
+```
+# lines that start with # are ignored
+MyNetwork,MyPassword
+OtherNetwork,OtherPassword
+```
+
+A name can't contain a comma or start with `#`; a password can contain any character. Spaces around the name and the password are ignored. For a network without a password, write only the name.
+
+The board reads the file when it starts, so restart it after a change. Without the file, or without a working SD card, the board has no Wi-Fi: it keeps logging if it can, and looks for the file again every minute.
+
+The passwords are readable for anyone who has the card. The web page doesn't show them.
+
+### Log files
 
 `PowerLog.txt` has one line per event: date, time, `ON` or `OFF`, and for `OFF` the time Oomsjaak's Buizenbak was on (hours:minutes:seconds).
 

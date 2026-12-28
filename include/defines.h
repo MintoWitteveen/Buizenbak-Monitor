@@ -13,8 +13,10 @@
 
 //=======================================================================================================================
 /*
- * Wifi Stuff. The networks and passwords are in secrets.h
+ * Wifi Stuff. The networks and passwords are in a file on the SD card, see Wifi.example.txt
  */
+#define WIFI_FILE             "Wifi.txt"
+#define WIFI_FILE_TIMEOUT     5000    // ms, StartWifi() waits this long for the SD card with WIFI_FILE
 #define WIFI_CONNECT_TIMEOUT  30000   // ms, StartWifi() gives up after this and the board starts without Wi-Fi
 #define WIFI_RETRY_INTERVAL   60000   // ms between reconnect attempts while the Wi-Fi is down
 void StartWifi(void);

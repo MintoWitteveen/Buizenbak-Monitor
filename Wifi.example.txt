@@ -1,0 +1,4 @@
+# Wi-Fi networks: copy this file to the SD card as Wifi.txt
+# One network per line: name,password
+MyNetwork,MyPassword
+OtherNetwork,OtherPassword
