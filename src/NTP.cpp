@@ -4,7 +4,7 @@
 #include <sys/time.h>
 
 /*
- * Time comes from the ESP32's own SNTP client. It syncs in the background (about once an hour, and keeps
+ * Time comes from the ESP32's own SNTP client. It syncs in the background (every 3 hours, and keeps
  * retrying by itself when there is no network), so loop() never has to wait for it.
  * The time zone rule below does summer and winter time, so localtime() always gives the right local time.
  */
