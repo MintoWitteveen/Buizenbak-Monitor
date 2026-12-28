@@ -38,7 +38,7 @@ The board is a LilyGO TTGO T-Display on COM5; its display is deliberately unused
 - **SD card:** only `PowerLogTask` writes. All card access goes through the functions in `SdFat.cpp`, which hold the SD lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.
 - **`Session.txt`** on the card holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html`: change both together.
 - **Tube runtime** = `tube_start_hours` from `Config.txt` + all `OFF` durations in the log + the current session. `LogTotal` reads the log in small pieces from `PowerLogTask`; keep it that way.
-- **`/log`** sends only the last `LOG_TAIL` bytes. Enlarge it when the page has to show more than 20 entries.
+- **`/log`** sends only the end of the log: `ENTRY_SIZE` bytes for each row of the table (`log_lines` in `Config.txt`), plus some extra. Enlarge `ENTRY_SIZE` when the log lines get longer.
 - **The GitHub repository is public.** The photo `data/buizenbak.jpg` and `pictures/` are deliberately not in it.
 - **Web server** handlers run in their own task. Read shared strings under `LOCK_VALUES()`.
 - **Config:** `PowerLogTask` reads and writes `Config.txt` in `ConfigStep()`; the web server uses `GetConfig()` and `SaveConfig()`. The comment at the top of `Config.cpp` says what to change for a new setting. Never put a password in the code, print it, or serve `Config.txt`.

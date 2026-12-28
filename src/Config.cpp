@@ -37,6 +37,8 @@ static bool ReadConfig(Config *config)
     value.trim();
     if (name == "tube_start_hours")
       config->tubeStartHours = constrain(value.toInt(), 0, MAX_TUBE_START_HOURS);
+    else if (name == "log_lines")
+      config->logLines = constrain(value.toInt(), 1, MAX_LOG_LINES);
     else if (name == "password")
       strlcpy(config->password, value.c_str(), sizeof(config->password));
   }
@@ -48,7 +50,8 @@ static bool WriteConfig(const Config &config)
   uint32_t oldSize;
   if (!FileSize(CONFIG_FILE, &oldSize))
     return false;
-  String text = String("tube_start_hours=") + config.tubeStartHours + "\r\npassword=" + config.password + "\r\n";
+  String text = String("tube_start_hours=") + config.tubeStartHours + "\r\nlog_lines=" + config.logLines +
+                "\r\npassword=" + config.password + "\r\n";
   while (text.length() < oldSize && text.length() < 512)    // OverwriteFile() doesn't shorten the file: blank out the old end
     text += ' ';
   return OverwriteFile(CONFIG_FILE, text.c_str());

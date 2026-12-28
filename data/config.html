@@ -31,6 +31,8 @@
   <form id="settings" hidden>
     <label for="hours">Hours the KT100 tubes had been on before the logging started</label>
     <input type="number" id="hours" min="0" max="100000" step="1" required>
+    <label for="loglines">Number of log lines shown</label>
+    <input type="number" id="loglines" min="1" max="200" step="1" required>
     <br><button class="button">Save</button>
   </form>
   <p id="message"></p>
@@ -44,6 +46,11 @@ function byId(id) { return document.getElementById(id); }
 function message(text, kind) {
   byId("message").textContent = text;
   byId("message").className = kind;
+}
+
+function show(data) {
+  byId("hours").value = data.hours;
+  byId("loglines").value = data.loglines;
 }
 
 function send(values, done) {
@@ -71,14 +78,14 @@ byId("login").onsubmit = function(event) {
   send(values, function(data) {
     byId("login").hidden = true;
     byId("settings").hidden = false;
-    byId("hours").value = data.hours;
+    show(data);
   });
 };
 
 byId("settings").onsubmit = function(event) {
   event.preventDefault();
-  send({ password: byId("password").value, hours: byId("hours").value }, function(data) {
-    byId("hours").value = data.hours;
+  send({ password: byId("password").value, hours: byId("hours").value, loglines: byId("loglines").value }, function(data) {
+    show(data);
     message("Saved", "good");
   });
 };

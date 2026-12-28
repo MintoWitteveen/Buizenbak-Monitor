@@ -58,8 +58,10 @@ const char *RestartReason(void);    // why the board (re)started
  */
 #define CONFIG_FILE           "Config.txt"
 #define MAX_TUBE_START_HOURS  100000
+#define MAX_LOG_LINES         200
 struct Config {
   uint32_t tubeStartHours = 0;      // hours the KT100's had already run before the first line in POWER_LOG
+  uint32_t logLines = 20;           // rows of the log table on the web page
   char     password[64] = "";       // of the config page; empty: not chosen yet
 };
 bool GetConfig(Config *config);         // false while CONFIG_FILE has not been read yet

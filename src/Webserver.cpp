@@ -34,7 +34,7 @@ static String processor(const String &var)
   return String();
 }
 
-#define LOG_TAIL 2048     // bytes for the table: more than the 20 entries (at most 72 bytes each) the web page shows
+#define ENTRY_SIZE 72     // bytes in the log for one row of the table (an ON and an OFF line), at most
 
 /*
  * Sends POWER_LOG from the SD card, piece by piece so a large file fits. The whole file as a download, otherwise only
@@ -51,7 +51,10 @@ static void SendLog(AsyncWebServerRequest *request, bool download)
     request->send(404, "text/plain", "Nothing logged yet");
     return;
   }
-  uint32_t start = (!download && size > LOG_TAIL) ? size - LOG_TAIL : 0;
+  Config config;
+  GetConfig(&config);
+  uint32_t tail = (config.logLines + 8) * ENTRY_SIZE;     // some more than the table needs
+  uint32_t start = (!download && size > tail) ? size - tail : 0;
   // The size is sent first, so the browser knows when a part is missing
   AsyncWebServerResponse *response = request->beginResponse("text/plain", size - start,
     [request, start](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
@@ -68,11 +71,32 @@ static void SendLog(AsyncWebServerRequest *request, bool download)
   request->send(response);
 }
 
+// The answer to the config page
+static String Settings(const Config &config)
+{
+  return String("{\"hours\":") + config.tubeStartHours + ",\"loglines\":" + config.logLines + "}";
+}
+
+// Reads a whole number from min to max. Returns false when the text is something else
+static bool ParseNumber(const String &text, uint32_t min, uint32_t max, uint32_t *number)
+{
+  if (text.length() < 1 || text.length() > 6)
+    return false;
+  for (char c : text)
+    if (!isDigit(c))
+      return false;
+  uint32_t n = text.toInt();
+  if (n < min || n > max)
+    return false;
+  *number = n;
+  return true;
+}
+
 /*
  * The config page sends the password with every request, so there is nothing to log out of. Answers with the settings.
  * password           check the password
  * password, choose   the first time: this becomes the password
- * password, hours    save the settings
+ * password, hours, loglines    save the settings (one or both)
  */
 static void HandleConfig(AsyncWebServerRequest *request)
 {
@@ -119,36 +143,41 @@ static void HandleConfig(AsyncWebServerRequest *request)
   }
 
   if (request->hasParam("hours", true)) {
-    String hours = value("hours");
-    bool valid = hours.length() >= 1 && hours.length() <= 6;
-    for (char c : hours)
-      valid = valid && isDigit(c);
-    if (!valid || hours.toInt() > MAX_TUBE_START_HOURS) {
+    if (!ParseNumber(value("hours"), 0, MAX_TUBE_START_HOURS, &config.tubeStartHours)) {
       request->send(400, "text/plain", "The hours must be a whole number from 0 to " + String(MAX_TUBE_START_HOURS));
       return;
     }
-    config.tubeStartHours = hours.toInt();
+    changed = true;
+  }
+  if (request->hasParam("loglines", true)) {
+    if (!ParseNumber(value("loglines"), 1, MAX_LOG_LINES, &config.logLines)) {
+      request->send(400, "text/plain", "The number of log lines must be a whole number from 1 to " + String(MAX_LOG_LINES));
+      return;
+    }
     changed = true;
   }
   if (changed && !SaveConfig(config)) {
     request->send(503, "text/plain", "Not saved: SD card missing or not working");
     return;
   }
-  request->send(200, "application/json", String("{\"hours\":") + config.tubeStartHours + "}");
+  request->send(200, "application/json", Settings(config));
 }
 
 void SetupServerONs(void)
 {
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, false); });
   server.on("/download", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, true); });
-  // All values in one request, used by the web page: {"datetime":"..","on":true,"seconds":0,"tubeseconds":0}
+  // All values in one request, used by the web page: {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"loglines":20}
   // tubeseconds is null while the log has not been read
   server.on("/data", HTTP_GET, [](AsyncWebServerRequest *request) {
     uint32_t seconds, tubes;
+    Config config;
+    GetConfig(&config);
     bool on = DeviceOnTime(&seconds);
     String json = String("{\"datetime\":\"") + CopyValue(Str_Datetime) +
                   "\",\"on\":" + (on ? "true" : "false") + ",\"seconds\":" + seconds +
-                  ",\"tubeseconds\":" + (TubeRuntime(&tubes) ? String(tubes) : String("null")) + "}";
+                  ",\"tubeseconds\":" + (TubeRuntime(&tubes) ? String(tubes) : String("null")) +
+                  ",\"loglines\":" + config.logLines + "}";
     request->send(200, "application/json", json);
   });
   server.on("/buizenbak.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {

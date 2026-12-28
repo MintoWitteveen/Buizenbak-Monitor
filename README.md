@@ -49,15 +49,15 @@ Open `http://<IP address of the board>/`. The page shows:
 - the current date and time
 - how long Oomsjaak's Buizenbak has been on in this session, or that it is off
 - the total runtime of the KT100 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
-- the last 20 entries of the log as a table, newest first; it refreshes by itself
+- the last entries of the log as a table (20, or the number set on the config page), newest first; it refreshes by itself
 - **Download log**: saves `PowerLog.txt` to your computer
 - **Config**: opens the config page
 
 | Address | Returns |
 |---|---|
 | `/` | the web page |
-| `/data` | date and time, on/off state, seconds on and total runtime of the tubes in seconds, as JSON |
-| `/log` | the last part of the log (2 KB, enough for the table) as plain text |
+| `/data` | date and time, on/off state, seconds on, total runtime of the tubes in seconds and number of log lines shown, as JSON |
+| `/log` | the last part of the log (enough for the table) as plain text |
 | `/download` | the whole log as a file download |
 | `/config` | the config page |
 
@@ -69,7 +69,12 @@ The main page has no password: anyone on the same network can open it.
 
 The config page has a password. You choose it the first time you open the page, so do that right after installing: until then, anyone on the same network can choose it. After a wrong password the page waits 2 seconds.
 
-You can set the hours the KT100 tubes had been on before the logging started. A change works at once and is stored in `Config.txt` on the SD card.
+You can set:
+
+- the hours the KT100 tubes had been on before the logging started
+- the number of log lines shown on the main page (1 to 200); one line is one time switched on and off
+
+A change works at once and is stored in `Config.txt` on the SD card.
 
 Forgot the password? Remove the `password=` line from `Config.txt` and restart the board; the page then asks for a new one. The password travels over your network unencrypted and is readable on the card, so don't use one that you use elsewhere.
 
@@ -93,10 +98,11 @@ The passwords are readable for anyone who has the card. The web page doesn't sho
 
 ### Settings
 
-`Config.txt` holds the settings of the config page, one per line. The board reads it when it starts. Without the file the hours are 0 and no password is set.
+`Config.txt` holds the settings of the config page, one per line. The board reads it when it starts. Without the file the hours are 0, the page shows 20 log lines and no password is set.
 
 ```
 tube_start_hours=250
+log_lines=20
 password=MyPagePassword
 ```
 
