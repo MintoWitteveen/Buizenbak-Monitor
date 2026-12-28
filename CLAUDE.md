@@ -26,9 +26,10 @@ The board is a LilyGO TTGO T-Display on COM5; its display is deliberately unused
 | `src/PowerLog.cpp` | the task that watches the power signal and writes the log |
 | `src/SdFat.cpp` | SD card access and SD pins |
 | `src/Webserver.cpp` | HTTP routes and page placeholders |
+| `src/Config.cpp` | the settings of the config page (`Config.txt` on the SD card) |
 | `src/Wifi.cpp`, `src/NTP.cpp` | Wi-Fi and time |
 | `include/defines.h` | settings and all shared declarations |
-| `data/index.html` | the web page (SPIFFS) |
+| `data/index.html`, `data/config.html` | the web page and the config page (SPIFFS) |
 | `build_time.py` | defines `COMPILED_AT` |
 
 ## Rules
@@ -36,11 +37,12 @@ The board is a LilyGO TTGO T-Display on COM5; its display is deliberately unused
 - **Power-off logging comes first.** The board only has a few seconds of power after the signal goes low. `PowerLogTask` runs at a higher priority than `loop()` and starts first in `setup()`. Don't add anything that can delay it.
 - **SD card:** only `PowerLogTask` writes. All card access goes through the functions in `SdFat.cpp`, which hold the SD lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.
 - **`Session.txt`** on the card holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html`: change both together.
-- **Tube runtime** = `TUBE_START_HOURS` + all `OFF` durations in the log + the current session. `LogTotal` reads the log in small pieces from `PowerLogTask`; keep it that way.
+- **Tube runtime** = `tube_start_hours` from `Config.txt` + all `OFF` durations in the log + the current session. `LogTotal` reads the log in small pieces from `PowerLogTask`; keep it that way.
 - **`/log`** sends only the last `LOG_TAIL` bytes. Enlarge it when the page has to show more than 20 entries.
 - **The GitHub repository is public.** The photo `data/buizenbak.jpg` and `pictures/` are deliberately not in it.
 - **Web server** handlers run in their own task. Read shared strings under `LOCK_VALUES()`.
-- **`data/index.html`** must not contain percent signs other than the `%NAME%` placeholders: the template processor treats them as placeholders (no CSS percentages, no JavaScript modulo). After changing it, the filesystem image must be uploaded again.
+- **Config:** `PowerLogTask` reads and writes `Config.txt` in `ConfigStep()`; the web server uses `GetConfig()` and `SaveConfig()`. The comment at the top of `Config.cpp` says what to change for a new setting. Never put a password in the code, print it, or serve `Config.txt`.
+- **`data/index.html`** and **`data/config.html`** must not contain percent signs other than the `%NAME%` placeholders: the template processor treats them as placeholders (no CSS percentages, no JavaScript modulo). After changing one, the filesystem image must be uploaded again.
 - **Include order** in `defines.h`: `SPIFFS.h` before `SdFat.h`.
 - **Time** may be unavailable. Check `TimeIsSet()` before using it; the log writes `unknown`.
 - **Wi-Fi networks** are in `Wifi.txt` on the SD card, read by `LoadNetworks()` in `Wifi.cpp`; `Wifi.example.txt` shows the format. Never commit a real `Wifi.txt`, print passwords, or serve the file from the web server.

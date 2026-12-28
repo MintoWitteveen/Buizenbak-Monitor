@@ -27,6 +27,10 @@ static String processor(const String &var)
     return CopyValue(Str_Datetime);
   if (var == "COMPILED")
     return COMPILED_AT;
+  if (var == "PASSWORDSTATE") {
+    Config config;
+    return !GetConfig(&config) ? "unknown" : config.password[0] ? "set" : "none";
+  }
   return String();
 }
 
@@ -64,6 +68,75 @@ static void SendLog(AsyncWebServerRequest *request, bool download)
   request->send(response);
 }
 
+/*
+ * The config page sends the password with every request, so there is nothing to log out of. Answers with the settings.
+ * password           check the password
+ * password, choose   the first time: this becomes the password
+ * password, hours    save the settings
+ */
+static void HandleConfig(AsyncWebServerRequest *request)
+{
+  static uint32_t wrongAt = 0;
+  static bool wrong = false;          // the last password was wrong
+  auto value = [request](const char *name) {
+    return request->hasParam(name, true) ? request->getParam(name, true)->value() : String();
+  };
+  Config config;
+  bool changed = false;
+  if (!SdReady || !GetConfig(&config)) {
+    request->send(503, "text/plain", "SD card missing or not working");
+    return;
+  }
+  String password = value("password");
+
+  if (config.password[0] == 0) {
+    if (!request->hasParam("choose", true)) {
+      request->send(409, "text/plain", "No password chosen yet: open this page again");
+      return;
+    }
+    String trimmed = password;
+    trimmed.trim();
+    bool valid = password.length() >= 4 && password.length() < sizeof(config.password) && trimmed == password;
+    for (char c : password)
+      valid = valid && (uint8_t)c >= ' ';     // no line ends: it is one line in the file
+    if (!valid) {
+      request->send(400, "text/plain", "Use 4 to 32 characters, without a space at the start or the end");
+      return;
+    }
+    strlcpy(config.password, password.c_str(), sizeof(config.password));
+    changed = true;
+  } else {
+    if (wrong && millis() - wrongAt < 2000) {   // makes trying many passwords slow
+      request->send(429, "text/plain", "Wait 2 seconds and try again");
+      return;
+    }
+    wrong = password != config.password;
+    if (wrong) {
+      wrongAt = millis();
+      request->send(401, "text/plain", "Wrong password");
+      return;
+    }
+  }
+
+  if (request->hasParam("hours", true)) {
+    String hours = value("hours");
+    bool valid = hours.length() >= 1 && hours.length() <= 6;
+    for (char c : hours)
+      valid = valid && isDigit(c);
+    if (!valid || hours.toInt() > MAX_TUBE_START_HOURS) {
+      request->send(400, "text/plain", "The hours must be a whole number from 0 to " + String(MAX_TUBE_START_HOURS));
+      return;
+    }
+    config.tubeStartHours = hours.toInt();
+    changed = true;
+  }
+  if (changed && !SaveConfig(config)) {
+    request->send(503, "text/plain", "Not saved: SD card missing or not working");
+    return;
+  }
+  request->send(200, "application/json", String("{\"hours\":") + config.tubeStartHours + "}");
+}
+
 void SetupServerONs(void)
 {
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, false); });
@@ -81,6 +154,13 @@ void SetupServerONs(void)
   server.on("/buizenbak.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {
     request->send(SPIFFS, "/buizenbak.jpg", "image/jpeg");
   });
+  server.on("/config", HTTP_GET, [](AsyncWebServerRequest *request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, ConfigHtml, String(), false, processor);
+    if (response)
+      response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+  });
+  server.on("/config", HTTP_POST, HandleConfig);
   // Route for root / web page
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
     request->send(SPIFFS, Html, String(), false, processor);

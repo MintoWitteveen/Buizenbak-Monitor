@@ -41,12 +41,14 @@ bool DeviceOnTime(uint32_t *seconds)
 bool TubeRuntime(uint32_t *seconds)
 {
   uint32_t session;
+  Config config;
+  bool configKnown = GetConfig(&config);
   DeviceOnTime(&session);
   portENTER_CRITICAL(&SessionLock);
   bool known = TubesKnown;
-  *seconds = TUBE_START_HOURS * 3600UL + TubeSeconds + session;
+  *seconds = config.tubeStartHours * 3600 + TubeSeconds + session;
   portEXIT_CRITICAL(&SessionLock);
-  return known;
+  return known && configKnown;
 }
 
 /*
@@ -254,8 +256,10 @@ static void PowerLogTask(void *)
     bool hurry = offPending && now - offUs < OFF_RETRY_FOR_US;
     if (!SdReady && now - sdTryUs >= (hurry ? OFF_RETRY_US : SD_RETRY_US)) {
       sdTryUs = now;
-      if (MintoSD())
-        total.Restart();          // it can be another card
+      if (MintoSD()) {            // it can be another card
+        total.Restart();
+        ReloadConfig();
+      }
     }
 
     if (SdReady) {
@@ -281,6 +285,8 @@ static void PowerLogTask(void *)
       }
       if (!restartLogged && TimeIsSet() && !offPending)
         restartLogged = LogRestart();
+      if (!offPending && samples == 0)
+        ConfigStep();
     }
 
     vTaskDelay(pdMS_TO_TICKS(SAMPLE_MS));

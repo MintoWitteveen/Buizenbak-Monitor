@@ -39,7 +39,7 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 5. Upload the program: **Upload**, or `pio run -t upload`.
 6. Open the serial monitor (115200 baud) to find the board's IP address.
 
-The hours the KT100 tubes had already run are set with `TUBE_START_HOURS` in `include/defines.h` (now 250). After fitting new tubes, set it to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
+Set the hours the KT100 tubes had already run on the [config page](#config-page). After fitting new tubes, set them to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
 
 ## Web page
 
@@ -51,6 +51,7 @@ Open `http://<IP address of the board>/`. The page shows:
 - the total runtime of the KT100 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
 - the last 20 entries of the log as a table, newest first; it refreshes by itself
 - **Download log**: saves `PowerLog.txt` to your computer
+- **Config**: opens the config page
 
 | Address | Returns |
 |---|---|
@@ -58,10 +59,19 @@ Open `http://<IP address of the board>/`. The page shows:
 | `/data` | date and time, on/off state, seconds on and total runtime of the tubes in seconds, as JSON |
 | `/log` | the last part of the log (2 KB, enough for the table) as plain text |
 | `/download` | the whole log as a file download |
+| `/config` | the config page |
 
 If the SD card is missing or broken, the page shows "SD card missing or not working" below the table. If the card fails during a download, the download is broken off, so an incomplete file never looks complete.
 
-The page has no password: anyone on the same network can open it.
+The main page has no password: anyone on the same network can open it.
+
+### Config page
+
+The config page has a password. You choose it the first time you open the page, so do that right after installing: until then, anyone on the same network can choose it. After a wrong password the page waits 2 seconds.
+
+You can set the hours the KT100 tubes had been on before the logging started. A change works at once and is stored in `Config.txt` on the SD card.
+
+Forgot the password? Remove the `password=` line from `Config.txt` and restart the board; the page then asks for a new one. The password travels over your network unencrypted and is readable on the card, so don't use one that you use elsewhere.
 
 ## Files on the SD card
 
@@ -80,6 +90,15 @@ A name can't contain a comma or start with `#`; a password can contain any chara
 The board reads the file when it starts, so restart it after a change. Without the file, or without a working SD card, the board has no Wi-Fi: it keeps logging if it can, and looks for the file again every minute.
 
 The passwords are readable for anyone who has the card. The web page doesn't show them.
+
+### Settings
+
+`Config.txt` holds the settings of the config page, one per line. The board reads it when it starts. Without the file the hours are 0 and no password is set.
+
+```
+tube_start_hours=250
+password=MyPagePassword
+```
 
 ### Log files
 

@@ -48,16 +48,30 @@ int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size
 #define POWER_SENSE_PIN       27              // high (3.3 V max!) while Oomsjaak's Buizenbak is on, low when it is switched off
 #define POWER_LOG             "PowerLog.txt"
 #define SESSION_FILE          "Session.txt"   // the OFF line for a session that ends without one
-#define TUBE_START_HOURS      250             // hours the KT100's had already run before the first line in POWER_LOG
 void StartPowerLog(void);
 bool DeviceOnTime(uint32_t *seconds);   // true while Oomsjaak's Buizenbak is on; seconds = time on in this session
 bool TubeRuntime(uint32_t *seconds);    // total runtime of the KT100's; false while the log has not been read yet
 const char *RestartReason(void);    // why the board (re)started
 //=======================================================================================================================
 /*
- * WebServer Stuff. The web page is data/index.html: send it to the board with "Upload Filesystem Image"
+ * Config Stuff, see Config.cpp: the settings on the config page, stored on the SD card
+ */
+#define CONFIG_FILE           "Config.txt"
+#define MAX_TUBE_START_HOURS  100000
+struct Config {
+  uint32_t tubeStartHours = 0;      // hours the KT100's had already run before the first line in POWER_LOG
+  char     password[64] = "";       // of the config page; empty: not chosen yet
+};
+bool GetConfig(Config *config);         // false while CONFIG_FILE has not been read yet
+bool SaveConfig(const Config &config);  // for the web server: waits until it is on the card, false when that failed
+void ReloadConfig(void);                // the next two are only for PowerLogTask
+void ConfigStep(void);
+//=======================================================================================================================
+/*
+ * WebServer Stuff. The web pages are data/index.html and data/config.html: send them to the board with "Upload Filesystem Image"
  */
 #define Html                  "/index.html"
+#define ConfigHtml            "/config.html"
 extern AsyncWebServer server;
 void SetupServerONs(void);
 extern String Str_Datetime;         // shown on the web page, updated every second

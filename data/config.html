@@ -1,0 +1,97 @@
+<!DOCTYPE HTML><html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>%NAME% - Config</title>
+  <!-- No percent signs in this file, except around the names that processor() in Webserver.cpp fills in -->
+  <style>
+    body { font-family: Arial; text-align: center; margin: 1rem; }
+    h2 { font-size: 2.5rem; margin-bottom: 0; line-height: 1; }
+    label { display: block; font-size: 1.1rem; color: #666; margin: 1.5rem 0 0.4rem; }
+    input { font: inherit; font-size: 1.2rem; padding: 0.5rem; width: 14rem; max-width: 80vw; box-sizing: border-box; text-align: center; }
+    .button { display: inline-block; font-family: Arial; font-size: 1.1rem; padding: 0.7rem 1.4rem; margin-top: 1.5rem;
+              border: 0; border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; cursor: pointer; }
+    #message { min-height: 1.3rem; font-weight: bold; }
+    .error { color: #d00000; }
+    .good { color: #1a7f37; }
+  </style>
+</head>
+<body>
+  <h2>%NAME%</h2>
+  <p>Config</p>
+  <form id="login" hidden>
+    <label for="password" id="passwordlabel">Password</label>
+    <input type="password" id="password" maxlength="32" required>
+    <div id="again" hidden>
+      <label for="password2">The same password again</label>
+      <input type="password" id="password2" maxlength="32">
+    </div>
+    <button class="button">Open</button>
+  </form>
+  <form id="settings" hidden>
+    <label for="hours">Hours the KT100 tubes had been on before the logging started</label>
+    <input type="number" id="hours" min="0" max="100000" step="1" required>
+    <br><button class="button">Save</button>
+  </form>
+  <p id="message"></p>
+  <a class="button" href="/">Back</a>
+</body>
+<script>
+var state = "%PASSWORDSTATE%";      // set, none (choose one now) or unknown (the SD card can't be read)
+
+function byId(id) { return document.getElementById(id); }
+
+function message(text, kind) {
+  byId("message").textContent = text;
+  byId("message").className = kind;
+}
+
+function send(values, done) {
+  message("", "");
+  fetch("/config", { method: "POST", body: new URLSearchParams(values) }).then(function(response) {
+    return response.text().then(function(text) {
+      if (response.ok)
+        done(JSON.parse(text));
+      else
+        message(text, "error");
+    });
+  }).catch(function() { message("No connection with the board", "error"); });
+}
+
+byId("login").onsubmit = function(event) {
+  event.preventDefault();
+  var values = { password: byId("password").value };
+  if (state == "none") {
+    if (values.password != byId("password2").value) {
+      message("The two passwords are not the same", "error");
+      return;
+    }
+    values.choose = 1;
+  }
+  send(values, function(data) {
+    byId("login").hidden = true;
+    byId("settings").hidden = false;
+    byId("hours").value = data.hours;
+  });
+};
+
+byId("settings").onsubmit = function(event) {
+  event.preventDefault();
+  send({ password: byId("password").value, hours: byId("hours").value }, function(data) {
+    byId("hours").value = data.hours;
+    message("Saved", "good");
+  });
+};
+
+if (state == "unknown") {
+  message("SD card missing or not working", "error");
+} else {
+  byId("login").hidden = false;
+  if (state == "none") {
+    byId("passwordlabel").textContent = "Choose a password for this page (4 to 32 characters)";
+    byId("again").hidden = false;
+    byId("password2").required = true;
+  }
+}
+</script>
+</html>
