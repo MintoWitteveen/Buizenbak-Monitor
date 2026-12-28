@@ -10,6 +10,8 @@ Oomsjaak's Buizenbak powers the board. When Oomsjaak's Buizenbak is switched off
 
 The date and time come from the internet (NTP), in the Europe/Amsterdam time zone. Adjustment for Daylight Savings time is done automatically.
 
+The board asks for the time when it starts and then every 3 hours. In between, its clock should drift only a fraction of a second.
+
 ## Hardware
 
 - LilyGO TTGO T-Display ESP32 board (`ttgo-t1`); its display is not used
@@ -35,9 +37,10 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 1. Copy `Wifi.example.txt` to the SD card as `Wifi.txt` and fill in your Wi-Fi networks (see [Wi-Fi networks](#wi-fi-networks)). Put the card in the board.
 2. In `platformio.ini`, set `upload_port` and `monitor_port` to the port of your board (now `COM5`).
 3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `buizenbak.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
-4. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
+4. Upload the web pages and the picture: **Upload Filesystem Image**, or `pio run -t uploadfs`.
 5. Upload the program: **Upload**, or `pio run -t upload`.
 6. Open `http://buizenbak.local/`. If your device can't find that name, use the IP address: the serial monitor (115200 baud) shows it.
+7. Click **Config** and choose a password for the [config page](#config-page).
 
 Set the hours the KT120 tubes had already run on the [config page](#config-page). After fitting new tubes, set them to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
 
@@ -47,7 +50,7 @@ Open `http://buizenbak.local/` on a device in the same network as the board. Som
 
 The page shows:
 
-- a picture of Oomsjaak's Buizenbak, its birthdate and its age
+- a picture of Oomsjaak's Buizenbak, its birthdate, its age and a line in Russian about the warm sound of a tube amplifier
 - the current date and time
 - how long Oomsjaak's Buizenbak has been on in this session, or that it is off
 - the total runtime of the KT120 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
@@ -69,11 +72,11 @@ The main page has no password: anyone on the same network can open it.
 
 ### Config page
 
-The config page has a password. You choose it the first time you open the page, so do that right after installing: until then, anyone on the same network can choose it. After a wrong password the page waits 2 seconds.
+The config page has a password. You choose it (4 to 32 characters) the first time you open the page, so do that right after installing: until then, anyone on the same network can choose it. After a wrong password the page waits 2 seconds.
 
 You can set:
 
-- the hours the KT120 tubes had been on before the logging started
+- the hours the KT120 tubes had been on before the logging started (0 to 100,000)
 - the number of log lines shown on the main page (1 to 200); one line is one time switched on and off
 
 A change works at once and is stored in `Config.txt` on the SD card.
@@ -96,6 +99,10 @@ A name can't contain a comma or start with `#`; a password can contain any chara
 
 The board reads the file when it starts, so restart it after a change. Without the file, or without a working SD card, the board has no Wi-Fi: it keeps logging if it can, and looks for the file again every minute.
 
+A name can have at most 31 characters and a password at most 64. The board reads only the first 2 KB of the file.
+
+Keep a copy of the file somewhere safe: the passwords are not in the program, so without it you have to type them again when the card breaks.
+
 The passwords are readable for anyone who has the card. The web page doesn't show them.
 
 ### Settings
@@ -107,6 +114,8 @@ tube_start_hours=250
 log_lines=20
 password=MyPagePassword
 ```
+
+Saving on the config page writes the whole file again, so your own notes in it are lost.
 
 ### Log files
 
@@ -131,5 +140,6 @@ If the card doesn't work, the board tries it again every minute. While an `OFF` 
 
 ## Limitations
 
+- The Wi-Fi networks are on the SD card. When the board starts without a working card, it has no Wi-Fi, so no web page and no time either.
 - The board has no battery-backed clock. Without Wi-Fi, or when Oomsjaak's Buizenbak is switched off before the time has been received, date and time are logged as `unknown`. The time Oomsjaak's Buizenbak was on is still recorded.
 - If the board restarts while Oomsjaak's Buizenbak stays on, a second `ON` line is written and the time on counts from that restart. The session before it gets an estimated `OFF` line. Without one, for example because the SD card was missing, the table shows "not recorded". Uploading a new program or web page also restarts the board.
