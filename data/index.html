@@ -8,6 +8,7 @@
     body { font-family: Arial; text-align: center; margin: 1rem; }
     h2 { font-size: 2.5rem; margin-bottom: 0; line-height: 1; }
     img { display: block; margin: 0 auto; }
+    #birth { white-space: nowrap; font-size: min(1rem, 3.2vw); }   /* smaller on a phone, to keep it on one line */
     .label { font-size: 1.1rem; color: #666; margin-bottom: 0; }
     .value { font-size: 2rem; margin-top: 0.3rem; }
     #datetime { margin-bottom: 0; }          /* the on-time line follows directly */
@@ -26,8 +27,7 @@
 <body>
   <h2>%NAME%</h2>
   <img src="/buizenbak.jpg" width="250" height="188" alt="Oomsjaak's Buizenbak">
-  <p>Birthdate: March 28th 2005<br>
-     Age: <span id="age">...</span></p>
+  <p id="birth">Birthdate: March 28th 2005, Age: <span id="age">...</span></p>
   <p id="offline">No connection, these are old values</p>
   <div id="values">
     <p class="value" id="datetime">%DATETIME%</p>
