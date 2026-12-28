@@ -39,7 +39,7 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 5. Upload the program: **Upload**, or `pio run -t upload`.
 6. Open the serial monitor (115200 baud) to find the board's IP address.
 
-Set the hours the KT100 tubes had already run on the [config page](#config-page). After fitting new tubes, set them to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
+Set the hours the KT120 tubes had already run on the [config page](#config-page). After fitting new tubes, set them to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
 
 ## Web page
 
@@ -48,7 +48,7 @@ Open `http://<IP address of the board>/`. The page shows:
 - a picture of Oomsjaak's Buizenbak, its birthdate and its age
 - the current date and time
 - how long Oomsjaak's Buizenbak has been on in this session, or that it is off
-- the total runtime of the KT100 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
+- the total runtime of the KT120 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
 - the last entries of the log as a table (20, or the number set on the config page), newest first; it refreshes by itself
 - **Download log**: saves `PowerLog.txt` to your computer
 - **Config**: opens the config page
@@ -71,7 +71,7 @@ The config page has a password. You choose it the first time you open the page, 
 
 You can set:
 
-- the hours the KT100 tubes had been on before the logging started
+- the hours the KT120 tubes had been on before the logging started
 - the number of log lines shown on the main page (1 to 200); one line is one time switched on and off
 
 A change works at once and is stored in `Config.txt` on the SD card.
