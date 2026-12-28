@@ -39,6 +39,8 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 5. Upload the program: **Upload**, or `pio run -t upload`.
 6. Open the serial monitor (115200 baud) to find the board's IP address.
 
+The hours the KT100 tubes had already run are set with `TUBE_START_HOURS` in `include/defines.h` (now 250). After fitting new tubes, set it to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
+
 ## Web page
 
 Open `http://<IP address of the board>/`. The page shows:
@@ -46,13 +48,14 @@ Open `http://<IP address of the board>/`. The page shows:
 - a picture of Oomsjaak's Buizenbak, its birthdate and its age
 - the current date and time
 - how long Oomsjaak's Buizenbak has been on in this session, or that it is off
+- the total runtime of the KT100 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
 - the last 20 entries of the log as a table, newest first; it refreshes by itself
 - **Download log**: saves `PowerLog.txt` to your computer
 
 | Address | Returns |
 |---|---|
 | `/` | the web page |
-| `/data` | date and time, on/off state and seconds on, as JSON |
+| `/data` | date and time, on/off state, seconds on and total runtime of the tubes in seconds, as JSON |
 | `/log` | the last part of the log (2 KB, enough for the table) as plain text |
 | `/download` | the whole log as a file download |
 

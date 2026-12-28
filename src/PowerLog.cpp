@@ -25,6 +25,8 @@
 static portMUX_TYPE SessionLock = portMUX_INITIALIZER_UNLOCKED;
 static bool    SessionOn = false;
 static int64_t SessionStartUs = 0;
+static bool     TubesKnown = false;     // the whole log has been added up
+static uint32_t TubeSeconds = 0;        // all sessions that have ended
 
 bool DeviceOnTime(uint32_t *seconds)
 {
@@ -35,6 +37,59 @@ bool DeviceOnTime(uint32_t *seconds)
   *seconds = on ? (esp_timer_get_time() - start) / 1000000 : 0;
   return on;
 }
+
+bool TubeRuntime(uint32_t *seconds)
+{
+  uint32_t session;
+  DeviceOnTime(&session);
+  portENTER_CRITICAL(&SessionLock);
+  bool known = TubesKnown;
+  *seconds = TUBE_START_HOURS * 3600UL + TubeSeconds + session;
+  portEXIT_CRITICAL(&SessionLock);
+  return known;
+}
+
+/*
+ * Adds up the on-times of all OFF lines in POWER_LOG. Step() reads one small piece, so that a long log never keeps
+ * PowerLogTask from watching the pin. After new lines it goes on where it was.
+ */
+struct LogTotal {
+  bool     busy = true;       // there is something to read
+  uint32_t seconds = 0;
+  uint32_t position = 0;
+  char     line[64];
+  size_t   length = 0;
+
+  void Restart(void) { busy = true; seconds = 0; position = 0; length = 0; }    // for another card
+
+  // Returns true when the end of the log has been reached
+  bool Step(void)
+  {
+    uint8_t piece[512];
+    uint32_t size;
+    if (!FileSize(POWER_LOG, &size))
+      return false;
+    int count = position < size ? ReadFile(POWER_LOG, position, piece, sizeof(piece)) : 0;
+    if (count < 0)
+      return false;
+    position += count;
+    for (int i = 0; i < count; i++) {
+      if (piece[i] != '\n') {
+        if (length < sizeof(line) - 1)
+          line[length++] = piece[i];
+        continue;
+      }
+      line[length] = 0;
+      length = 0;
+      unsigned h, m, s;
+      const char *off = strstr(line, ",OFF,");
+      if (off && sscanf(off, ",OFF,%u:%u:%u", &h, &m, &s) == 3)
+        seconds += h * 3600 + m * 60 + s;
+    }
+    busy = count > 0;
+    return !busy;
+  }
+};
 
 // Why the board (re)started
 const char *RestartReason(void)
@@ -153,6 +208,11 @@ static void PowerLogTask(void *)
   int64_t onUs = 0, offUs = 0, changeUs = 0, sdTryUs = 0, savedUs = 0;
   int samples = 0;                // readings in a row that differ from deviceOn
 
+  LogTotal total;
+  uint32_t ended = 0;             // the total at the last time the whole log had been read
+  uint32_t uncounted = 0;         // the session that just ended, until its OFF line is in the total
+  bool totalKnown = false;
+
   MintoSD();
 
   for (;;) {
@@ -177,6 +237,7 @@ static void PowerLogTask(void *)
           Serial.println("Oomsjaak's Buizenbak is on");
         } else {
           offUs = changeUs;
+          uncounted = (offUs - onUs) / 1000000;
           offPending = true;
           Serial.println("Oomsjaak's Buizenbak is switched off");
         }
@@ -186,25 +247,37 @@ static void PowerLogTask(void *)
     portENTER_CRITICAL(&SessionLock);
     SessionOn = deviceOn;
     SessionStartUs = onUs;
+    TubesKnown = totalKnown;
+    TubeSeconds = ended + uncounted;
     portEXIT_CRITICAL(&SessionLock);
 
     bool hurry = offPending && now - offUs < OFF_RETRY_FOR_US;
     if (!SdReady && now - sdTryUs >= (hurry ? OFF_RETRY_US : SD_RETRY_US)) {
       sdTryUs = now;
-      MintoSD();
+      if (MintoSD())
+        total.Restart();          // it can be another card
     }
 
     if (SdReady) {
-      if (closeTries > 0)
+      if (closeTries > 0) {
         closeTries = CloseSession() ? 0 : closeTries - 1;
+        total.busy = true;
+      }
       // The ON line waits for the NTP time, but not when Oomsjaak's Buizenbak is switched off before that
       if (onPending && (TimeIsSet() || offPending))
         onPending = !LogOn(onUs);
-      if (offPending && !onPending)
+      if (offPending && !onPending) {
         offPending = !LogOff(onUs, offUs);
+        total.busy = true;
+      }
       if (deviceOn && !onPending && samples == 0 && now - savedUs >= SESSION_SAVE_US) {
         savedUs = now;
         SaveSession(onUs, now);
+      }
+      if (total.busy && !offPending && total.Step()) {
+        ended = total.seconds;
+        uncounted = 0;
+        totalKnown = true;
       }
       if (!restartLogged && TimeIsSet() && !offPending)
         restartLogged = LogRestart();

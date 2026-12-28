@@ -36,6 +36,7 @@ The board is a LilyGO TTGO T-Display on COM5; its display is deliberately unused
 - **Power-off logging comes first.** The board only has a few seconds of power after the signal goes low. `PowerLogTask` runs at a higher priority than `loop()` and starts first in `setup()`. Don't add anything that can delay it.
 - **SD card:** only `PowerLogTask` writes. All card access goes through the functions in `SdFat.cpp`, which hold the SD lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.
 - **`Session.txt`** on the card holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html`: change both together.
+- **Tube runtime** = `TUBE_START_HOURS` + all `OFF` durations in the log + the current session. `LogTotal` reads the log in small pieces from `PowerLogTask`; keep it that way.
 - **`/log`** sends only the last `LOG_TAIL` bytes. Enlarge it when the page has to show more than 20 entries.
 - **The GitHub repository is public.** The photo `data/buizenbak.jpg` and `pictures/` are deliberately not in it.
 - **Web server** handlers run in their own task. Read shared strings under `LOCK_VALUES()`.

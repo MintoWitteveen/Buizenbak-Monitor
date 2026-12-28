@@ -68,12 +68,14 @@ void SetupServerONs(void)
 {
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, false); });
   server.on("/download", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, true); });
-  // All values in one request, used by the web page: {"datetime":"..","on":true,"seconds":0}
+  // All values in one request, used by the web page: {"datetime":"..","on":true,"seconds":0,"tubeseconds":0}
+  // tubeseconds is null while the log has not been read
   server.on("/data", HTTP_GET, [](AsyncWebServerRequest *request) {
-    uint32_t seconds;
+    uint32_t seconds, tubes;
     bool on = DeviceOnTime(&seconds);
     String json = String("{\"datetime\":\"") + CopyValue(Str_Datetime) +
-                  "\",\"on\":" + (on ? "true" : "false") + ",\"seconds\":" + seconds + "}";
+                  "\",\"on\":" + (on ? "true" : "false") + ",\"seconds\":" + seconds +
+                  ",\"tubeseconds\":" + (TubeRuntime(&tubes) ? String(tubes) : String("null")) + "}";
     request->send(200, "application/json", json);
   });
   server.on("/buizenbak.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {

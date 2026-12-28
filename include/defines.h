@@ -46,8 +46,10 @@ int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size
 #define POWER_SENSE_PIN       27              // high (3.3 V max!) while Oomsjaak's Buizenbak is on, low when it is switched off
 #define POWER_LOG             "PowerLog.txt"
 #define SESSION_FILE          "Session.txt"   // the OFF line for a session that ends without one
+#define TUBE_START_HOURS      250             // hours the KT100's had already run before the first line in POWER_LOG
 void StartPowerLog(void);
 bool DeviceOnTime(uint32_t *seconds);   // true while Oomsjaak's Buizenbak is on; seconds = time on in this session
+bool TubeRuntime(uint32_t *seconds);    // total runtime of the KT100's; false while the log has not been read yet
 const char *RestartReason(void);    // why the board (re)started
 //=======================================================================================================================
 /*

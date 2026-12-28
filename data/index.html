@@ -34,6 +34,7 @@
     <p class="value" id="datetime">%DATETIME%</p>
     <p><span class="label" id="onlabel">Oomsjaak's Buizenbak switched on for</span>
        <span class="value" id="ontime">...</span></p>
+    <p class="label">Total runtime of the KT100's is <span id="tubes">...</span> hours</p>
   </div>
   <table id="log">
     <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th></tr></thead>
@@ -91,6 +92,7 @@ function update() {
     byId("datetime").textContent = data.datetime;
     byId("onlabel").hidden = !data.on;       // "is off" reads wrong after "switched on for"
     byId("ontime").textContent = data.on ? duration(data.seconds) : "Oomsjaak's Buizenbak is off";
+    byId("tubes").textContent = data.tubeseconds === null ? "..." : Math.floor(data.tubeseconds / 3600);
     failed = 0;
     document.body.className = "";
   };
