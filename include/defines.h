@@ -8,6 +8,7 @@
 #include "ESPAsyncWebServer.h"
 
 #define HOSTNAME              "Buizenbak-Monitor"   // name of this board on the network (no spaces or apostrophes)
+#define LOCAL_NAME            "buizenbak"   // the web page is at http://buizenbak.local/ (lower case, no spaces)
 #define PAGE_TITLE            "Oomsjaak's Buizenbak"  // title of the web page
 #define WATCHDOG_TIMEOUT_S    30            // restart the board when loop() hangs this long
 

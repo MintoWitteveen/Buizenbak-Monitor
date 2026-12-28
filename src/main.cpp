@@ -1,5 +1,6 @@
 #include "defines.h"
 #include <esp_task_wdt.h>
+#include <ESPmDNS.h>
 
 String Str_Datetime;              // see defines.h
 SemaphoreHandle_t ValuesLock;     // guards the strings above, created at the start of setup()
@@ -21,6 +22,13 @@ void setup() {
   SetupNTP();
   SetupServerONs();
   server.begin();
+  // Announces the name on the network (mDNS). Also works when the Wi-Fi only comes up later
+  if (MDNS.begin(LOCAL_NAME)) {
+    MDNS.addService("http", "tcp", 80);
+    Serial.println("Web page: http://" LOCAL_NAME ".local/");
+  } else {
+    Serial.println("Can't announce " LOCAL_NAME ".local, use the IP address");
+  }
 
   esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);    // last, so a slow start can't trigger it
   enableLoopWDT();                                // loop() is now watched: restart if it hangs

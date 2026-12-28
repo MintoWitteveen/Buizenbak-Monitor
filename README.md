@@ -37,13 +37,15 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `buizenbak.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
 4. Upload the web page: **Upload Filesystem Image**, or `pio run -t uploadfs`.
 5. Upload the program: **Upload**, or `pio run -t upload`.
-6. Open the serial monitor (115200 baud) to find the board's IP address.
+6. Open `http://buizenbak.local/`. If your device can't find that name, use the IP address: the serial monitor (115200 baud) shows it.
 
 Set the hours the KT120 tubes had already run on the [config page](#config-page). After fitting new tubes, set them to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
 
 ## Web page
 
-Open `http://<IP address of the board>/`. The page shows:
+Open `http://buizenbak.local/` on a device in the same network as the board. Some devices, such as older Android phones, can't find `.local` names: use `http://<IP address of the board>/` there. The name is set with `LOCAL_NAME` in `include/defines.h`.
+
+The page shows:
 
 - a picture of Oomsjaak's Buizenbak, its birthdate and its age
 - the current date and time
