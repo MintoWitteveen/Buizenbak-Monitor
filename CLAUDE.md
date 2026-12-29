@@ -20,7 +20,7 @@ There are two boards, with the same functions:
 
 | Environment | Board | Port | Web page |
 |---|---|---|---|
-| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1, SD slot on the board | COM15 | `buizenbak.local` |
+| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1, SD slot on the board | COM17 | `buizenbak.local` |
 | `ttgo-t1` | LilyGO TTGO T-Display (display deliberately unused), separate SD module | COM5 | `buizenbakmwi.local` |
 
 Always give `-e` when uploading: without it both boards are written. Don't upload to another port: other boards may be connected to this PC.
