@@ -34,6 +34,20 @@ void setup() {
   enableLoopWDT();                                // loop() is now watched: restart if it hangs
 }
 
+// Writes to the serial monitor whether Oomsjaak's Buizenbak is on, for how long, and the runtime of the tubes
+static void PrintStatus(void) {
+  uint32_t on, tubes;
+  if (DeviceOnTime(&on))
+    Serial.printf("Oomsjaak's Buizenbak is on for %02u:%02u:%02u\r\n",
+                  (unsigned)(on / 3600), (unsigned)(on / 60 % 60), (unsigned)(on % 60));
+  else
+    Serial.println("Oomsjaak's Buizenbak is off");
+  if (TubeRuntime(&tubes))
+    Serial.printf("Total runtime of the KT120 tubes is %u hours\r\n", (unsigned)(tubes / 3600));
+  else
+    Serial.println("Total runtime of the KT120 tubes is not known yet: the log has not been read");
+}
+
 void loop() {
   static int oldsecond = -1, oldminute = -1;
 
@@ -59,5 +73,6 @@ void loop() {
     CheckNTP();
     if (WiFi.status() == WL_CONNECTED)
       Serial.printf("Connected to %s, IP %s\r\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
+    PrintStatus();
   }
 }
