@@ -12,12 +12,16 @@
  *
  * SESSION_FILE holds the OFF line to use when the board stops without logging one (a restart, or the power gone too
  * soon). It is renewed every minute, and added to POWER_LOG at the next start with ",estimated" behind it.
+ *
+ * Losing the power while writing can damage the card. So nothing uses the card (SdPaused) for SD_PAUSE_US after the OFF
+ * line has been written, and after a start with the signal low: that can be a restart while the power fades away.
  */
 #define SAMPLE_MS         10            // ms between readings of the pin
 #define SAMPLES_NEEDED    5             // the pin must be the same this many times in a row: 50 ms
 #define BOOT_SIGNAL_US    5000000LL     // pin high this soon after startup: Oomsjaak's Buizenbak was switched on at startup
 #define SD_RETRY_US       60000000LL    // try a missing card again after this long
 #define SESSION_SAVE_US   60000000LL    // time between updates of SESSION_FILE
+#define SD_PAUSE_US       10000000LL    // leave the card alone this long; ends at once when switched on
 #define OFF_RETRY_US      100000LL      // but this soon while the OFF line waits: the board is about to lose its power
 #define OFF_RETRY_FOR_US  30000000LL    // until this long after switching off (then the board clearly keeps its power)
 
@@ -210,15 +214,15 @@ static void PowerLogTask(void *)
   bool restartLogged = false;
   bool firstOn = true;
   int closeTries = 3;             // attempts left to close the previous session; limited, so it can't block the log
-  int64_t onUs = 0, offUs = 0, changeUs = 0, sdTryUs = 0, savedUs = 0;
+  int64_t onUs = 0, offUs = 0, changeUs = 0, savedUs = 0;
+  int64_t sdTryUs = -SD_RETRY_US; // open the card at once
+  int64_t pauseUs = 0;            // start of the pause for the card: now, or when the last OFF line was written
   int samples = 0;                // readings in a row that differ from deviceOn
 
   LogTotal total;
   uint32_t ended = 0;             // the total at the last time the whole log had been read
   uint32_t uncounted = 0;         // the session that just ended, until its OFF line is in the total
   bool totalKnown = false;
-
-  MintoSD();
 
   for (;;) {
     int64_t now = esp_timer_get_time();
@@ -256,8 +260,10 @@ static void PowerLogTask(void *)
     EndedSeconds = ended + uncounted;
     portEXIT_CRITICAL(&SessionLock);
 
+    SdPaused = !deviceOn && !offPending && now - pauseUs < SD_PAUSE_US;
+
     bool hurry = offPending && now - offUs < OFF_RETRY_FOR_US;
-    if (!SdReady && now - sdTryUs >= (hurry ? OFF_RETRY_US : SD_RETRY_US)) {
+    if (!SdPaused && !SdReady && now - sdTryUs >= (hurry ? OFF_RETRY_US : SD_RETRY_US)) {
       sdTryUs = now;
       if (MintoSD()) {            // it can be another card
         total.Restart();
@@ -265,7 +271,7 @@ static void PowerLogTask(void *)
       }
     }
 
-    if (SdReady) {
+    if (SdReady && !SdPaused) {
       if (closeTries > 0) {
         closeTries = CloseSession() ? 0 : closeTries - 1;
         total.busy = true;
@@ -277,7 +283,14 @@ static void PowerLogTask(void *)
       if (offPending && !onPending) {
         offPending = !LogOff(onUs, offUs);
         total.busy = true;
+        if (!offPending) {
+          pauseUs = esp_timer_get_time();
+          SdPaused = true;
+        }
       }
+    }
+
+    if (SdReady && !SdPaused) {
       if (deviceOn && !onPending && samples == 0 && now - savedUs >= SESSION_SAVE_US) {
         savedUs = now;
         SaveSession(onUs, now);

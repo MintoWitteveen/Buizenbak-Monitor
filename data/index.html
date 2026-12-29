@@ -141,6 +141,11 @@ function sessions(text) {
 function showLog() {
   fetch("/log").then(function(response) {
     return response.text().then(function(text) {
+      if (response.status == 423) {          // just switched off, the card is left alone: keep the old rows
+        byId("message").textContent = text;
+        setTimeout(showLog, 3000);
+        return;
+      }
       var body = byId("log").tBodies[0];
       body.textContent = "";
       byId("message").textContent = response.ok ? "" : text;    // the text is the error then

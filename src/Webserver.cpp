@@ -34,6 +34,7 @@ static String processor(const String &var)
   return String();
 }
 
+#define PAUSED_TEXT "Just switched off: the SD card can be used again in a few seconds"
 #define ENTRY_SIZE 72     // bytes in the log for one row of the table (an ON and an OFF line), at most
 
 /*
@@ -43,6 +44,10 @@ static String processor(const String &var)
 static void SendLog(AsyncWebServerRequest *request, bool download)
 {
   uint32_t size;
+  if (SdPaused) {                       // 423: the page keeps its table and tries again
+    request->send(423, "text/plain", PAUSED_TEXT);
+    return;
+  }
   if (!FileSize(POWER_LOG, &size)) {
     request->send(503, "text/plain", "SD card missing or not working");
     return;
@@ -188,6 +193,10 @@ static void HandleConfig(AsyncWebServerRequest *request)
       return;
     }
     changed = true;
+  }
+  if (changed && SdPaused) {
+    request->send(423, "text/plain", PAUSED_TEXT);
+    return;
   }
   if (changed && !SaveConfig(config)) {
     request->send(503, "text/plain", "Not saved: SD card missing or not working");

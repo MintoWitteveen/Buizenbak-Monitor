@@ -42,7 +42,7 @@
  * Wifi Stuff. The networks and passwords are in a file on the SD card, see Wifi.example.txt
  */
 #define WIFI_FILE             "Wifi.txt"
-#define WIFI_FILE_TIMEOUT     5000    // ms, StartWifi() waits this long for the SD card with WIFI_FILE
+#define WIFI_FILE_TIMEOUT     15000   // ms, StartWifi() waits this long for the SD card with WIFI_FILE (longer than SD_PAUSE_US)
 #define WIFI_CONNECT_TIMEOUT  30000   // ms, StartWifi() gives up after this and the board starts without Wi-Fi
 #define WIFI_RETRY_INTERVAL   60000   // ms between reconnect attempts while the Wi-Fi is down
 void StartWifi(void);
@@ -62,6 +62,7 @@ void CheckNTP(void);                // call once a minute: asks again while ther
  */
 #define RESTART_LOG           "Restarts.txt"  // one line per restart
 extern bool SdReady;                // true while the SD card works
+extern volatile bool SdPaused;      // true while nothing may use the card: the power can go any moment. Set by PowerLogTask
 uint8_t MintoSD(void);              // opens the card: returns 1 when it works
 uint8_t AppendFile(const char *FileName, const char *Text);
 bool OverwriteFile(const char *FileName, const char *Text);

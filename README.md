@@ -8,6 +8,8 @@ An ESP32 board that logs when Oomsjaak's Buizenbak is switched on, when it is sw
 
 Oomsjaak's Buizenbak powers the board. When Oomsjaak's Buizenbak is switched off, the board stays powered for a few seconds, while a separate signal on an input pin goes low at once. The board uses those seconds to write the `OFF` line.
 
+After that it leaves the SD card alone for 10 seconds, because losing power during a write can damage the card. It does the same when it starts while the signal is low. If the board keeps its power, it then carries on; when Oomsjaak's Buizenbak is switched on again, it does so at once. During those seconds the web page keeps showing the old table, and the log can't be downloaded.
+
 The date and time come from the internet (NTP), in the Europe/Amsterdam time zone. Adjustment for Daylight Savings time is done automatically.
 
 The board asks for the time when it starts and then every 3 hours. In between, its clock should drift only a fraction of a second.

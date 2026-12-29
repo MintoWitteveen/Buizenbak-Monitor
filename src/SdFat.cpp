@@ -2,6 +2,7 @@
 
 SdFat sd;
 bool SdReady = false;     // also used in PowerLog.cpp: retry when false
+volatile bool SdPaused = true;    // every function below fails while this is true, without touching the card
 
 /*
  * The card is used by the power log task and by the web server task, and SdFat can't be used by two at once.
@@ -16,6 +17,8 @@ struct SdGuard {
 uint8_t MintoSD(void)
 {
   SdGuard guard;
+  if (SdPaused)
+    return 0;
 #ifdef SD_POWER_PIN
   static bool powered = false;
   if (!powered) {
@@ -43,7 +46,7 @@ uint8_t MintoSD(void)
 uint8_t AppendFile(const char *FileName, const char *Text)
 {
     SdGuard guard;
-    if (!SdReady)
+    if (!SdReady || SdPaused)
         return 0;
     SdFile file;
     if (!file.open(FileName, O_RDWR | O_APPEND | O_CREAT)) {
@@ -77,7 +80,7 @@ uint8_t AppendFile(const char *FileName, const char *Text)
 bool OverwriteFile(const char *FileName, const char *Text)
 {
     SdGuard guard;
-    if (!SdReady)
+    if (!SdReady || SdPaused)
         return false;
     SdFile file;
     bool ok = file.open(FileName, O_RDWR | O_CREAT);
@@ -94,7 +97,7 @@ bool OverwriteFile(const char *FileName, const char *Text)
 bool DeleteFile(const char *FileName)
 {
     SdGuard guard;
-    return SdReady && (!sd.exists(FileName) || sd.remove(FileName));
+    return SdReady && !SdPaused && (!sd.exists(FileName) || sd.remove(FileName));
 }
 
 // Size of a file, 0 when it doesn't exist. Returns false when the card doesn't work
@@ -102,7 +105,7 @@ bool FileSize(const char *FileName, uint32_t *Size)
 {
     SdGuard guard;
     *Size = 0;
-    if (!SdReady)
+    if (!SdReady || SdPaused)
         return false;
     cid_t cid;
     if (!sd.card()->readCID(&cid)) {    // ask the card itself: SdFat can answer from memory after the card is removed
@@ -125,7 +128,7 @@ bool FileSize(const char *FileName, uint32_t *Size)
 int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size)
 {
     SdGuard guard;
-    if (!SdReady)
+    if (!SdReady || SdPaused)
         return -1;
     SdFile file;
     int count = -1;
