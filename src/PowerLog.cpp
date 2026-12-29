@@ -267,8 +267,9 @@ static void PowerLogTask(void *)
         closeTries = CloseSession() ? 0 : closeTries - 1;
         total.busy = true;
       }
-      // The ON line waits for the NTP time, but not when Oomsjaak's Buizenbak is switched off before that
-      if (onPending && (TimeIsSet() || offPending))
+      // The ON line waits for the NTP time, but not when Oomsjaak's Buizenbak is switched off before that.
+      // It also waits for CloseSession(), which would otherwise take the new ON line for one without an OFF line
+      if (onPending && closeTries == 0 && (TimeIsSet() || offPending))
         onPending = !LogOn(onUs);
       if (offPending && !onPending) {
         offPending = !LogOff(onUs, offUs);
