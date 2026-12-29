@@ -7,6 +7,7 @@ SemaphoreHandle_t ValuesLock;     // guards the strings above, created at the st
 
 void setup() {
   Serial.begin(115200);
+  SetTimeZone();                          // the power log writes local time
   StartPowerLog();                        // first: Oomsjaak's Buizenbak can be switched off while the Wi-Fi is still starting
   ValuesLock = xSemaphoreCreateMutex();   // before the web server starts
   Serial.println("\r\nStarting " HOSTNAME);

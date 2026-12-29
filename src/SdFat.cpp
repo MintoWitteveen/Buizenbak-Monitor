@@ -2,12 +2,6 @@
 
 SdFat sd;
 bool SdReady = false;     // also used in PowerLog.cpp: retry when false
-// SD card on the hardware SPI bus (VSPI), with its own pins. Chip select not on GPIO2: that is a boot strapping
-// pin, and the card pulling it high blocked uploads.
-const uint8_t SD_MISO_PIN = 33;
-const uint8_t SD_MOSI_PIN = 26;
-const uint8_t SD_SCK_PIN  = 25;
-const uint8_t SD_CHIP_SELECT_PIN = 32;
 
 /*
  * The card is used by the power log task and by the web server task, and SdFat can't be used by two at once.
@@ -22,6 +16,15 @@ struct SdGuard {
 uint8_t MintoSD(void)
 {
   SdGuard guard;
+#ifdef SD_POWER_PIN
+  static bool powered = false;
+  if (!powered) {
+    pinMode(SD_POWER_PIN, OUTPUT);
+    digitalWrite(SD_POWER_PIN, HIGH);
+    delay(20);                    // let the card start
+    powered = true;
+  }
+#endif
   SPI.begin(SD_SCK_PIN, SD_MISO_PIN, SD_MOSI_PIN, SD_CHIP_SELECT_PIN);
 
   if (!sd.begin(SD_CHIP_SELECT_PIN,SD_SCK_MHZ(10))) {

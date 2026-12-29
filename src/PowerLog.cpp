@@ -296,5 +296,5 @@ static void PowerLogTask(void *)
 void StartPowerLog(void)
 {
   pinMode(POWER_SENSE_PIN, INPUT_PULLDOWN);   // reads low when Oomsjaak's Buizenbak doesn't drive the pin
-  xTaskCreatePinnedToCore(PowerLogTask, "PowerLog", 8192, nullptr, 5, nullptr, 1);
+  xTaskCreatePinnedToCore(PowerLogTask, "PowerLog", 8192, nullptr, 5, nullptr, ARDUINO_RUNNING_CORE);
 }

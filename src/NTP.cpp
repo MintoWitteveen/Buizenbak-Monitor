@@ -17,6 +17,13 @@ bool TimeIsSet(void)
     return time(nullptr) > 1700000000;
 }
 
+// Call before anything uses local time: after a crash or watchdog restart the clock still has the time, but not the zone
+void SetTimeZone(void)
+{
+    setenv("TZ", TZ_INFO, 1);
+    tzset();
+}
+
 /*
  * Asks the NTP server for the time once and sets the clock. Waits at most 1 s for the answer.
  * Only used at startup: SNTP waits a random 0 to 5 s before its first request, and 15 s or more after a lost one.

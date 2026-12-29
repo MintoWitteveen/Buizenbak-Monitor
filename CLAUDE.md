@@ -5,18 +5,25 @@ ESP32 (Arduino framework, PlatformIO) firmware that logs when Oomsjaak's Buizenb
 ## Commands
 
 ```
-pio run                 # build the firmware
-pio run -t buildfs      # build the filesystem image (data/)
-pio run -t upload       # upload the firmware
-pio run -t uploadfs     # upload the web pages and the picture
-pio device monitor      # serial monitor, 115200 baud
+pio run                                # build the firmware for both boards
+pio run -e ttgo-t8-s2 -t buildfs       # build the filesystem image (data/)
+pio run -e ttgo-t8-s2 -t upload        # upload the firmware
+pio run -e ttgo-t8-s2 -t uploadfs      # upload the web pages and the picture
+pio device monitor -e ttgo-t8-s2       # serial monitor, 115200 baud
 ```
 
 If `pio` is not on the PATH: `~/.platformio/penv/Scripts/pio.exe`.
 
 There are no automated tests. Check a change by building it; behaviour can only be checked on the board.
 
-The board is a LilyGO TTGO T-Display on COM5; its display is deliberately unused. Don't upload to another port: other boards may be connected to this PC.
+There are two boards, with the same functions:
+
+| Environment | Board | Port | Web page |
+|---|---|---|---|
+| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1, SD slot on the board | COM15 | `buizenbak.local` |
+| `ttgo-t1` | LilyGO TTGO T-Display (display deliberately unused), separate SD module | COM5 | `buizenbakmwi.local` |
+
+Always give `-e` when uploading: without it both boards are written. Don't upload to another port: other boards may be connected to this PC.
 
 Every upload restarts the board: the log gets an estimated `OFF` line and a new session. After a change in `data/` only, `uploadfs` is enough; after a change in the code only, `upload`.
 
@@ -24,19 +31,20 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 
 | File | Contents |
 |---|---|
-| `src/main.cpp` | setup and loop, watchdog, the name `buizenbak.local` (mDNS) |
+| `src/main.cpp` | setup and loop, watchdog, the `.local` name (mDNS) |
 | `src/PowerLog.cpp` | the task that watches the power signal and writes the log |
-| `src/SdFat.cpp` | SD card access and SD pins |
+| `src/SdFat.cpp` | SD card access |
 | `src/Webserver.cpp` | HTTP routes and page placeholders |
 | `src/Config.cpp` | the settings of the config page (`Config.txt` on the SD card) |
 | `src/Wifi.cpp`, `src/NTP.cpp` | Wi-Fi and time |
-| `include/defines.h` | settings and all shared declarations |
+| `include/defines.h` | settings per board (pins, names), other settings and all shared declarations |
 | `data/index.html`, `data/config.html` | the web page and the config page (SPIFFS) |
 | `Wifi.example.txt` | example of `Wifi.txt` for the SD card |
 | `build_time.py` | defines `COMPILED_AT` for the `%COMPILED%` placeholder, which no page uses at the moment |
 
 ## Rules
 
+- **Boards:** everything that differs is in the `BOARD_...` blocks at the top of `defines.h`. The ESP32-S2 has one core (never pin a task to core 1; use `ARDUINO_RUNNING_CORE`) and uses GPIO26 to 32 for its memory. Build for both boards after a change in the code.
 - **Power-off logging comes first.** The board only has a few seconds of power after the signal goes low. `PowerLogTask` runs at a higher priority than `loop()` and starts first in `setup()`. Don't add anything that can delay it.
 - **SD card:** only `PowerLogTask` writes. All card access goes through the functions in `SdFat.cpp`, which hold the SD lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.
 - **`Session.txt`** on the card holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html`: change both together.
@@ -47,7 +55,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 - **Config:** `PowerLogTask` reads and writes `Config.txt` in `ConfigStep()`; the web server uses `GetConfig()` and `SaveConfig()`. The comment at the top of `Config.cpp` says what to change for a new setting. The password goes with every POST to `/config`; there are no sessions. Never put a password in the code, print it, or serve `Config.txt`.
 - **`data/index.html`** and **`data/config.html`** must not contain percent signs other than the `%NAME%` placeholders: the template processor treats them as placeholders (no CSS percentages, no JavaScript modulo). After changing one, the filesystem image must be uploaded again.
 - **Include order** in `defines.h`: `SPIFFS.h` before `SdFat.h`.
-- **Names:** `LOCAL_NAME` is the address of the web page (`buizenbak.local`), `HOSTNAME` the name the router sees. They differ on purpose.
+- **Names:** `LOCAL_NAME` is the address of the web page (without `.local`), different for each board, `HOSTNAME` the name the router sees. They differ on purpose.
 - **README.md:** the sentences about the isolation from the analog part and about Daylight Savings time were written by the user. Leave them as they are.
 - **Time** may be unavailable. Check `TimeIsSet()` before using it; the log writes `unknown`.
 - **Wi-Fi networks** are in `Wifi.txt` on the SD card, read by `LoadNetworks()` in `Wifi.cpp`; `Wifi.example.txt` shows the format. Never commit a real `Wifi.txt`, print passwords, or serve the file from the web server.

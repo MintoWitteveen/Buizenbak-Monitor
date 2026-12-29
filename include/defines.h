@@ -7,8 +7,35 @@
 #include "SdFat.h"
 #include "ESPAsyncWebServer.h"
 
-#define HOSTNAME              "Buizenbak-Monitor"   // name of this board on the network (no spaces or apostrophes)
-#define LOCAL_NAME            "buizenbak"   // the web page is at http://buizenbak.local/ (lower case, no spaces)
+//=======================================================================================================================
+/*
+ * Everything that differs between the boards. platformio.ini sets BOARD_...
+ * HOSTNAME         name of the board in the router (no spaces or apostrophes)
+ * LOCAL_NAME       the web page is at http://LOCAL_NAME.local/ (lower case, no spaces); different for each board
+ * POWER_SENSE_PIN  high (3.3 V max!) while Oomsjaak's Buizenbak is on, low when it is switched off
+ */
+#if defined(BOARD_TTGO_T1)            // LilyGO TTGO T-Display, with a separate SD card module
+  #define HOSTNAME            "Buizenbak-Monitor-MWI"
+  #define LOCAL_NAME          "buizenbakmwi"
+  #define POWER_SENSE_PIN     27
+  // Chip select not on GPIO2: that is a boot strapping pin, and the card pulling it high blocked uploads
+  #define SD_MISO_PIN         33
+  #define SD_MOSI_PIN         26
+  #define SD_SCK_PIN          25
+  #define SD_CHIP_SELECT_PIN  32
+#elif defined(BOARD_TTGO_T8_S2)       // LilyGO TTGO T8 ESP32-S2, with an SD card slot on the board
+  #define HOSTNAME            "Buizenbak-Monitor"
+  #define LOCAL_NAME          "buizenbak"
+  #define POWER_SENSE_PIN     4       // GPIO27 is used by the flash memory of this chip
+  #define SD_MISO_PIN         13
+  #define SD_MOSI_PIN         11
+  #define SD_SCK_PIN          12
+  #define SD_CHIP_SELECT_PIN  10
+  #define SD_POWER_PIN        14      // high: power for the card slot. Without it the slot only works on USB power
+#else
+  #error "Unknown board: add its settings here and its BOARD_... name in platformio.ini"
+#endif
+//=======================================================================================================================
 #define PAGE_TITLE            "Oomsjaak's Buizenbak"  // title of the web page
 #define WATCHDOG_TIMEOUT_S    30            // restart the board when loop() hangs this long
 
@@ -27,12 +54,13 @@ uint8_t CheckWifi(void);            // call every second: returns 1 when connect
  * NTP Stuff. The time server and time zone are in NTP.cpp
  */
 #define NTP_SETUP_TIMEOUT     10000   // ms, SetupNTP() gives up after this
+void SetTimeZone(void);
 uint8_t SetupNTP(void);
 bool TimeIsSet(void);               // false until the first NTP time has arrived
 void CheckNTP(void);                // call once a minute: asks again while there is no time
 //=======================================================================================================================
 /*
- * SD card Stuff. The pins are in SdFat.cpp
+ * SD card Stuff. The pins are at the top of this file
  */
 #define RESTART_LOG           "Restarts.txt"  // one line per restart
 extern bool SdReady;                // true while the SD card works
@@ -46,7 +74,6 @@ int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size
 /*
  * Power log Stuff, see PowerLog.cpp. Only its task writes to the SD card; the web server reads it
  */
-#define POWER_SENSE_PIN       27              // high (3.3 V max!) while Oomsjaak's Buizenbak is on, low when it is switched off
 #define POWER_LOG             "PowerLog.txt"
 #define SESSION_FILE          "Session.txt"   // the OFF line for a session that ends without one
 void StartPowerLog(void);

@@ -14,19 +14,25 @@ The board asks for the time when it starts and then every 3 hours. In between, i
 
 ## Hardware
 
-- LilyGO TTGO T-Display ESP32 board (`ttgo-t1`); its display is not used
-- SD card module (SPI)
+- One of these boards:
+  - LilyGO TTGO T8 ESP32-S2 V1.1, which has an SD card slot on the board
+  - LilyGO TTGO T-Display ESP32, with a separate SD card module (SPI); its display is not used
 - A power supply that keeps the board running for a few seconds after Oomsjaak's Buizenbak is switched off
 
-| Connection | GPIO |
-|---|---|
-| Power signal from Oomsjaak's Buizenbak (high = on, low = off) | 27 |
-| SD MISO | 33 |
-| SD MOSI | 26 |
-| SD SCK | 25 |
-| SD CS | 32 |
+| | T8 ESP32-S2 | T-Display |
+|---|---|---|
+| Name in PlatformIO | `ttgo-t8-s2` | `ttgo-t1` |
+| Web page | `http://buizenbak.local/` | `http://buizenbakmwi.local/` |
+| USB port | `COM15` | `COM5` |
+| **Power signal from Oomsjaak's Buizenbak (high = on, low = off)** | **GPIO4** | **GPIO27** |
+| SD MISO | 13 (on the board) | 33 |
+| SD MOSI | 11 (on the board) | 26 |
+| SD SCK | 12 (on the board) | 25 |
+| SD CS | 10 (on the board) | 32 |
 
-**GPIO27 accepts 3.3 V at most.** Use a voltage divider for a 5 V or 12 V signal, and connect the grounds of Oomsjaak's Buizenbak and the board.
+On the T8 only the power signal has to be connected. The program also switches on GPIO14, which powers the SD card slot when the board isn't powered over USB.
+
+**The power signal pin accepts 3.3 V at most.** Use a voltage divider for a 5 V or 12 V signal, and connect the grounds of Oomsjaak's Buizenbak and the board.
 
 The SD card must be formatted as FAT or exFAT.
 
@@ -35,18 +41,18 @@ The SD card must be formatted as FAT or exFAT.
 You need [PlatformIO](https://platformio.org/) (for example the VS Code extension).
 
 1. Copy `Wifi.example.txt` to the SD card as `Wifi.txt` and fill in your Wi-Fi networks (see [Wi-Fi networks](#wi-fi-networks)). Put the card in the board.
-2. In `platformio.ini`, set `upload_port` and `monitor_port` to the port of your board (now `COM5`).
+2. In `platformio.ini`, set `upload_port` and `monitor_port` of your board to the right port.
 3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `buizenbak.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
-4. Upload the web pages and the picture: **Upload Filesystem Image**, or `pio run -t uploadfs`.
-5. Upload the program: **Upload**, or `pio run -t upload`.
-6. Open `http://buizenbak.local/`. If your device can't find that name, use the IP address: the serial monitor (115200 baud) shows it.
+4. Upload the web pages and the picture: **Upload Filesystem Image**, or `pio run -e ttgo-t8-s2 -t uploadfs` (for the T-Display: `-e ttgo-t1`).
+5. Upload the program: **Upload**, or `pio run -e ttgo-t8-s2 -t upload`.
+6. Open the web page of the board (see the table above). If your device can't find that name, use the IP address: the serial monitor (115200 baud) shows it.
 7. Click **Config** and choose a password for the [config page](#config-page).
 
 Set the hours the KT120 tubes had already run on the [config page](#config-page). After fitting new tubes, set them to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
 
 ## Web page
 
-Open `http://buizenbak.local/` on a device in the same network as the board. Some devices, such as older Android phones, can't find `.local` names: use `http://<IP address of the board>/` there. The name is set with `LOCAL_NAME` in `include/defines.h`.
+Open `http://buizenbak.local/` (T8) or `http://buizenbakmwi.local/` (T-Display) on a device in the same network as the board. Each board has its own SD card, so its own log and settings. Some devices, such as older Android phones, can't find `.local` names: use `http://<IP address of the board>/` there. The names are set with `LOCAL_NAME` in `include/defines.h`.
 
 The page shows:
 
