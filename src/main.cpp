@@ -7,6 +7,8 @@ SemaphoreHandle_t ValuesLock;     // guards the strings above, created at the st
 
 void setup() {
   Serial.begin(115200);
+  esp_task_wdt_init(WATCHDOG_STARTUP_S, true);    // restart when setup() hangs, also when PowerLogTask blocks it
+  enableLoopWDT();
   SetTimeZone();                          // the power log writes local time
   StartPowerLog();                        // first: Oomsjaak's Buizenbak can be switched off while the Wi-Fi is still starting
   ValuesLock = xSemaphoreCreateMutex();   // before the web server starts
@@ -31,8 +33,8 @@ void setup() {
     Serial.println("Can't announce " LOCAL_NAME ".local, use the IP address");
   }
 
-  esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);    // last, so a slow start can't trigger it
-  enableLoopWDT();                                // loop() is now watched: restart if it hangs
+  esp_task_wdt_reset();
+  esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);    // from here on loop() is watched, with a shorter time
 }
 
 // Writes to the serial monitor whether Oomsjaak's Buizenbak is on, for how long, and the runtime of the tubes

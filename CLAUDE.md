@@ -44,6 +44,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 
 ## Rules
 
+- **Watchdog:** it guards `setup()` (`WATCHDOG_STARTUP_S`) and `loop()` (`WATCHDOG_TIMEOUT_S`). Keep the waiting times in `setup()` together well below the first one. In a test on the ESP32-S2 it took twice the set time (24 s instead of 12).
 - **Boards:** everything that differs is in the `BOARD_...` blocks at the top of `defines.h`. The ESP32-S2 has one core (never pin a task to core 1; use `ARDUINO_RUNNING_CORE`) and uses GPIO26 to 32 for its memory. Build for both boards after a change in the code.
 - **Power-off logging comes first.** The board only has a few seconds of power after the signal goes low. `PowerLogTask` runs at a higher priority than `loop()` and starts first in `setup()`. Don't add anything that can delay it.
 - **SD card:** only `PowerLogTask` writes. All card access goes through the functions in `SdFat.cpp`, which hold the SD lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.

@@ -146,6 +146,7 @@ If the card doesn't work, the board tries it again every minute. While an `OFF` 
 
 ## Limitations
 
+- When the power comes on unevenly, for example with a USB plug that makes poor contact, the board can lock up before its program starts. It then logs nothing. Press the reset button, or switch the power off for 10 seconds.
 - The Wi-Fi networks are on the SD card. When the board starts without a working card, it has no Wi-Fi, so no web page and no time either.
 - The board has no battery-backed clock. Without Wi-Fi, or when Oomsjaak's Buizenbak is switched off before the time has been received, date and time are logged as `unknown`. The time Oomsjaak's Buizenbak was on is still recorded.
 - If the board restarts while Oomsjaak's Buizenbak stays on, a second `ON` line is written and the time on counts from that restart. The session before it gets an estimated `OFF` line. Without one, for example because the SD card was missing, the table shows "not recorded". Uploading a new program or web page also restarts the board.

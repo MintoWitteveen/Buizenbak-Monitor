@@ -37,6 +37,7 @@
 #endif
 //=======================================================================================================================
 #define PAGE_TITLE            "Oomsjaak's Buizenbak"  // title of the web page
+#define WATCHDOG_STARTUP_S    120           // the same for setup(), which can wait for the Wi-Fi and the time
 #define WATCHDOG_TIMEOUT_S    30            // restart the board when loop() hangs this long
 
 //=======================================================================================================================
