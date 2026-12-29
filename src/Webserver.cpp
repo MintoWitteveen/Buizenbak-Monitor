@@ -71,10 +71,23 @@ static void SendLog(AsyncWebServerRequest *request, bool download)
   request->send(response);
 }
 
+// Text between quotes for JSON
+static String JsonText(const char *text)
+{
+  String json = "\"";
+  for (; *text; text++) {
+    if (*text == '"' || *text == '\\')
+      json += '\\';
+    json += (uint8_t)*text < ' ' ? ' ' : *text;
+  }
+  return json + "\"";
+}
+
 // The answer to the config page
 static String Settings(const Config &config)
 {
-  return String("{\"hours\":") + config.tubeStartHours + ",\"loglines\":" + config.logLines + "}";
+  return String("{\"hours\":") + config.tubeStartHours + ",\"pickupname\":" + JsonText(config.pickupName) +
+         ",\"pickuphours\":" + config.pickupStartHours + ",\"loglines\":" + config.logLines + "}";
 }
 
 // Reads a whole number from min to max. Returns false when the text is something else
@@ -96,7 +109,7 @@ static bool ParseNumber(const String &text, uint32_t min, uint32_t max, uint32_t
  * The config page sends the password with every request, so there is nothing to log out of. Answers with the settings.
  * password           check the password
  * password, choose   the first time: this becomes the password
- * password, hours, loglines    save the settings (one or both)
+ * password, hours, pickupname, pickuphours, loglines    save the settings (one or more)
  */
 static void HandleConfig(AsyncWebServerRequest *request)
 {
@@ -143,8 +156,28 @@ static void HandleConfig(AsyncWebServerRequest *request)
   }
 
   if (request->hasParam("hours", true)) {
-    if (!ParseNumber(value("hours"), 0, MAX_TUBE_START_HOURS, &config.tubeStartHours)) {
-      request->send(400, "text/plain", "The hours must be a whole number from 0 to " + String(MAX_TUBE_START_HOURS));
+    if (!ParseNumber(value("hours"), 0, MAX_START_HOURS, &config.tubeStartHours)) {
+      request->send(400, "text/plain", "The hours of the tubes must be a whole number from 0 to " + String(MAX_START_HOURS));
+      return;
+    }
+    changed = true;
+  }
+  if (request->hasParam("pickupname", true)) {
+    String name = value("pickupname");
+    name.trim();
+    bool valid = name.length() > 0 && name.length() < sizeof(config.pickupName);
+    for (char c : name)
+      valid = valid && (uint8_t)c >= ' ';     // no line ends: it is one line in the file
+    if (!valid) {
+      request->send(400, "text/plain", "The name of the pickup element is empty or too long");
+      return;
+    }
+    strlcpy(config.pickupName, name.c_str(), sizeof(config.pickupName));
+    changed = true;
+  }
+  if (request->hasParam("pickuphours", true)) {
+    if (!ParseNumber(value("pickuphours"), 0, MAX_START_HOURS, &config.pickupStartHours)) {
+      request->send(400, "text/plain", "The hours of the pickup element must be a whole number from 0 to " + String(MAX_START_HOURS));
       return;
     }
     changed = true;
@@ -167,16 +200,20 @@ void SetupServerONs(void)
 {
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, false); });
   server.on("/download", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, true); });
-  // All values in one request, used by the web page: {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"loglines":20}
-  // tubeseconds is null while the log has not been read
+  // All values in one request, used by the web page:
+  // {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"pickupname":"..","pickupseconds":0,"loglines":20}
+  // tubeseconds and pickupseconds are null while the log has not been read
   server.on("/data", HTTP_GET, [](AsyncWebServerRequest *request) {
-    uint32_t seconds, tubes;
+    uint32_t seconds, tubes, pickup;
     Config config;
     GetConfig(&config);
     bool on = DeviceOnTime(&seconds);
+    bool known = TotalRuntime(&tubes, &pickup);
     String json = String("{\"datetime\":\"") + CopyValue(Str_Datetime) +
                   "\",\"on\":" + (on ? "true" : "false") + ",\"seconds\":" + seconds +
-                  ",\"tubeseconds\":" + (TubeRuntime(&tubes) ? String(tubes) : String("null")) +
+                  ",\"tubeseconds\":" + (known ? String(tubes) : String("null")) +
+                  ",\"pickupname\":" + JsonText(config.pickupName) +
+                  ",\"pickupseconds\":" + (known ? String(pickup) : String("null")) +
                   ",\"loglines\":" + config.logLines + "}";
     request->send(200, "application/json", json);
   });

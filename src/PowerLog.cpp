@@ -25,8 +25,8 @@
 static portMUX_TYPE SessionLock = portMUX_INITIALIZER_UNLOCKED;
 static bool    SessionOn = false;
 static int64_t SessionStartUs = 0;
-static bool     TubesKnown = false;     // the whole log has been added up
-static uint32_t TubeSeconds = 0;        // all sessions that have ended
+static bool     EndedKnown = false;     // the whole log has been added up
+static uint32_t EndedSeconds = 0;       // all sessions that have ended
 
 bool DeviceOnTime(uint32_t *seconds)
 {
@@ -38,16 +38,19 @@ bool DeviceOnTime(uint32_t *seconds)
   return on;
 }
 
-bool TubeRuntime(uint32_t *seconds)
+// Both are on whenever Oomsjaak's Buizenbak is on: only the hours before the log started differ
+bool TotalRuntime(uint32_t *tubeSeconds, uint32_t *pickupSeconds)
 {
   uint32_t session;
   Config config;
   bool configKnown = GetConfig(&config);
   DeviceOnTime(&session);
   portENTER_CRITICAL(&SessionLock);
-  bool known = TubesKnown;
-  *seconds = config.tubeStartHours * 3600 + TubeSeconds + session;
+  bool known = EndedKnown;
+  uint32_t logged = EndedSeconds + session;
   portEXIT_CRITICAL(&SessionLock);
+  *tubeSeconds = config.tubeStartHours * 3600 + logged;
+  *pickupSeconds = config.pickupStartHours * 3600 + logged;
   return known && configKnown;
 }
 
@@ -249,8 +252,8 @@ static void PowerLogTask(void *)
     portENTER_CRITICAL(&SessionLock);
     SessionOn = deviceOn;
     SessionStartUs = onUs;
-    TubesKnown = totalKnown;
-    TubeSeconds = ended + uncounted;
+    EndedKnown = totalKnown;
+    EndedSeconds = ended + uncounted;
     portEXIT_CRITICAL(&SessionLock);
 
     bool hurry = offPending && now - offUs < OFF_RETRY_FOR_US;

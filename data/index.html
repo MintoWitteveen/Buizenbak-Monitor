@@ -10,6 +10,7 @@
     img { display: block; margin: 0 auto; }
     #birth { white-space: nowrap; font-size: min(1rem, 3.2vw); }   /* smaller on a phone, to keep each line on one line */
     .label { font-size: 1.1rem; color: #666; margin-bottom: 0; }
+    #pickupline { margin-top: 0.3rem; overflow-wrap: anywhere; }     /* directly below the tubes */
     .value { font-size: 2rem; margin-top: 0.3rem; }
     #datetime { margin-bottom: 0; }          /* the on-time line follows directly */
     #datetime + p { margin-top: 0; }
@@ -36,6 +37,7 @@
     <p><span class="label" id="onlabel">Oomsjaak's Buizenbak switched on for</span>
        <span class="value" id="ontime">...</span></p>
     <p class="label">Total runtime of the KT120 tubes is <span id="tubes">...</span> hours</p>
+    <p class="label" id="pickupline">Total runtime of the <span id="pickupname">pickup element</span> is <span id="pickup">...</span> hours</p>
   </div>
   <table id="log">
     <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th></tr></thead>
@@ -100,6 +102,8 @@ function update() {
     byId("onlabel").hidden = !data.on;       // "is off" reads wrong after "switched on for"
     byId("ontime").textContent = data.on ? duration(data.seconds) : "Oomsjaak's Buizenbak is off";
     byId("tubes").textContent = data.tubeseconds === null ? "..." : Math.floor(data.tubeseconds / 3600);
+    byId("pickupname").textContent = data.pickupname;
+    byId("pickup").textContent = data.pickupseconds === null ? "..." : Math.floor(data.pickupseconds / 3600);
     failed = 0;
     document.body.className = "";
   };

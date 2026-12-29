@@ -37,18 +37,22 @@ void setup() {
   esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);    // from here on loop() is watched, with a shorter time
 }
 
-// Writes to the serial monitor whether Oomsjaak's Buizenbak is on, for how long, and the runtime of the tubes
+// Writes to the serial monitor whether Oomsjaak's Buizenbak is on, for how long, and the runtime of the tubes and the pickup element
 static void PrintStatus(void) {
-  uint32_t on, tubes;
+  uint32_t on, tubes, pickup;
+  Config config;
+  GetConfig(&config);
   if (DeviceOnTime(&on))
     Serial.printf("Oomsjaak's Buizenbak is on for %02u:%02u:%02u\r\n",
                   (unsigned)(on / 3600), (unsigned)(on / 60 % 60), (unsigned)(on % 60));
   else
     Serial.println("Oomsjaak's Buizenbak is off");
-  if (TubeRuntime(&tubes))
+  if (TotalRuntime(&tubes, &pickup)) {
     Serial.printf("Total runtime of the KT120 tubes is %u hours\r\n", (unsigned)(tubes / 3600));
-  else
-    Serial.println("Total runtime of the KT120 tubes is not known yet: the log has not been read");
+    Serial.printf("Total runtime of the %s is %u hours\r\n", config.pickupName, (unsigned)(pickup / 3600));
+  } else {
+    Serial.println("The total runtimes are not known yet: the log has not been read");
+  }
 }
 
 void loop() {

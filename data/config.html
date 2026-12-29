@@ -9,6 +9,7 @@
     h2 { font-size: 2.5rem; margin-bottom: 0; line-height: 1; }
     label { display: block; font-size: 1.1rem; color: #666; margin: 1.5rem 0 0.4rem; }
     input { font: inherit; font-size: 1.2rem; padding: 0.5rem; width: 14rem; max-width: 80vw; box-sizing: border-box; text-align: center; }
+    #pickupname { width: 20rem; }
     .button { display: inline-block; font-family: Arial; font-size: 1.1rem; padding: 0.7rem 1.4rem; margin-top: 1.5rem;
               border: 0; border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; cursor: pointer; }
     #message { min-height: 1.3rem; font-weight: bold; }
@@ -31,6 +32,10 @@
   <form id="settings" hidden>
     <label for="hours">Hours the KT120 tubes had been on before the logging started</label>
     <input type="number" id="hours" min="0" max="100000" step="1" required>
+    <label for="pickupname">Name of the pickup element</label>
+    <input type="text" id="pickupname" maxlength="40" required>
+    <label for="pickuphours">Hours the pickup element had been on before the logging started</label>
+    <input type="number" id="pickuphours" min="0" max="100000" step="1" required>
     <label for="loglines">Number of log lines shown</label>
     <input type="number" id="loglines" min="1" max="200" step="1" required>
     <br><button class="button">Save</button>
@@ -50,6 +55,8 @@ function message(text, kind) {
 
 function show(data) {
   byId("hours").value = data.hours;
+  byId("pickupname").value = data.pickupname;
+  byId("pickuphours").value = data.pickuphours;
   byId("loglines").value = data.loglines;
 }
 
@@ -84,7 +91,13 @@ byId("login").onsubmit = function(event) {
 
 byId("settings").onsubmit = function(event) {
   event.preventDefault();
-  send({ password: byId("password").value, hours: byId("hours").value, loglines: byId("loglines").value }, function(data) {
+  send({
+    password: byId("password").value,
+    hours: byId("hours").value,
+    pickupname: byId("pickupname").value,
+    pickuphours: byId("pickuphours").value,
+    loglines: byId("loglines").value
+  }, function(data) {
     show(data);
     message("Saved", "good");
   });

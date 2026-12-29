@@ -48,7 +48,13 @@ You need [PlatformIO](https://platformio.org/) (for example the VS Code extensio
 6. Open the web page of the board (see the table above). If your device can't find that name, use the IP address: the serial monitor (115200 baud) shows it.
 7. Click **Config** and choose a password for the [config page](#config-page).
 
-Set the hours the KT120 tubes had already run on the [config page](#config-page). After fitting new tubes, set them to 0 and start with an empty log: rename `PowerLog.txt` on the SD card to keep the old one.
+Set the hours the KT120 tubes and the pickup element had already run, and the name of the pickup element, on the [config page](#config-page).
+
+After fitting new tubes or a new pickup element:
+
+1. Note the total runtimes on the main page.
+2. Start with an empty log: rename `PowerLog.txt` on the SD card, which also keeps the old one.
+3. On the config page, set the hours of the new part to 0 and those of the other part to its noted runtime. Both runtimes use the same log, so without this the other part loses its logged hours.
 
 ## Web page
 
@@ -60,6 +66,7 @@ The page shows:
 - the current date and time
 - how long Oomsjaak's Buizenbak has been on in this session, or that it is off
 - the total runtime of the KT120 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
+- the total runtime of the pickup element, below it, counted in the same way with its own starting hours
 - the last entries of the log as a table (20, or the number set on the config page), newest first; it refreshes by itself
 - **Download log**: saves `PowerLog.txt` to your computer
 - **Config**: opens the config page
@@ -67,7 +74,7 @@ The page shows:
 | Address | Returns |
 |---|---|
 | `/` | the web page |
-| `/data` | date and time, on/off state, seconds on, total runtime of the tubes in seconds and number of log lines shown, as JSON |
+| `/data` | date and time, on/off state, seconds on, total runtime of the tubes and of the pickup element in seconds, name of the pickup element and number of log lines shown, as JSON |
 | `/log` | the last part of the log (enough for the table) as plain text |
 | `/download` | the whole log as a file download |
 | `/config` | the config page |
@@ -83,6 +90,8 @@ The config page has a password. You choose it (4 to 32 characters) the first tim
 You can set:
 
 - the hours the KT120 tubes had been on before the logging started (0 to 100,000)
+- the name of the pickup element (up to 40 characters; Benz Micro Ace Medium until you change it)
+- the hours the pickup element had been on before the logging started (0 to 100,000)
 - the number of log lines shown on the main page (1 to 200); one line is one time switched on and off
 
 A change works at once and is stored in `Config.txt` on the SD card.
@@ -113,10 +122,12 @@ The passwords are readable for anyone who has the card. The web page doesn't sho
 
 ### Settings
 
-`Config.txt` holds the settings of the config page, one per line. The board reads it when it starts. Without the file the hours are 0, the page shows 20 log lines and no password is set.
+`Config.txt` holds the settings of the config page, one per line. The board reads it when it starts. Without the file the hours are 0, the pickup element is called Benz Micro Ace Medium, the page shows 20 log lines and no password is set.
 
 ```
 tube_start_hours=250
+pickup_start_hours=100
+pickup_name=Benz Micro Ace Medium
 log_lines=20
 password=MyPagePassword
 ```

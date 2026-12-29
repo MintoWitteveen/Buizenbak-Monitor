@@ -50,7 +50,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 - **Power-off logging comes first.** The board only has a few seconds of power after the signal goes low. `PowerLogTask` runs at a higher priority than `loop()` and starts first in `setup()`. Don't add anything that can delay it.
 - **SD card:** only `PowerLogTask` writes. All card access goes through the functions in `SdFat.cpp`, which hold the SD lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.
 - **`Session.txt`** on the card holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html`: change both together.
-- **Tube runtime** = `tube_start_hours` from `Config.txt` + all `OFF` durations in the log + the current session. `LogTotal` reads the log in small pieces from `PowerLogTask`; keep it that way.
+- **Tube runtime** = `tube_start_hours` from `Config.txt` + all `OFF` durations in the log + the current session. The pickup element has the same total with `pickup_start_hours`; its name is `pickup_name` (free text: use `JsonText()` in JSON and `textContent` on a page). `LogTotal` reads the log in small pieces from `PowerLogTask`; keep it that way.
 - **`/log`** sends only the end of the log: `ENTRY_SIZE` bytes for each row of the table (`log_lines` in `Config.txt`), plus some extra. Enlarge `ENTRY_SIZE` when the log lines get longer.
 - **The GitHub repository is public.** The photo `data/buizenbak.jpg` and `pictures/` are deliberately not in it.
 - **Web server** handlers run in their own task. Read shared strings under `LOCK_VALUES()`.
