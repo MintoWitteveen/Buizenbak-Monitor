@@ -24,7 +24,7 @@ The board asks for the time when it starts and then every 3 hours. In between, i
 | Name in PlatformIO | `ttgo-t8-s2` | `ttgo-t1` |
 | Web page | `http://buizenbak.local/` | `http://buizenbakmwi.local/` |
 | USB port | `COM15` | `COM5` |
-| **Power signal from Oomsjaak's Buizenbak (high = on, low = off)** | **GPIO4** | **GPIO27** |
+| **Power signal from Oomsjaak's Buizenbak (high = on, low = off)** | **GPIO17** | **GPIO17** |
 | SD MISO | 13 (on the board) | 33 |
 | SD MOSI | 11 (on the board) | 26 |
 | SD SCK | 12 (on the board) | 25 |
