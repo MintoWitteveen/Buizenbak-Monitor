@@ -63,14 +63,14 @@ The page shows:
 - the total runtime of the KT120 tubes in whole hours: all on-times in the log, plus the current session, plus the hours they had already run before the log started
 - the total runtime of the pickup element, below it, counted in the same way with its own starting hours
 - the last entries of the log as a table (20, or the number set on the config page), newest first; it refreshes by itself
-- the size of the log, and how full its memory is (the log and the previous log together)
+- the size of the log and of the previous log, if there is one, and how full the memory is with both
 - **Download log**: saves `PowerLog.txt` to your computer
 - **Config**: opens the config page
 
 | Address | Returns |
 |---|---|
 | `/` | the web page |
-| `/data` | date and time, on/off state, seconds on, total runtime of the tubes and of the pickup element in seconds, name of the pickup element, number of log lines shown, size of the log, room left for it and the warning when that is almost gone, as JSON |
+| `/data` | date and time, on/off state, seconds on, total runtime of the tubes and of the pickup element in seconds, name of the pickup element, number of log lines shown, size of the log and of the previous log, room left for it and the warning when that is almost gone, as JSON |
 | `/log` | the last part of the log (enough for the table) as plain text |
 | `/download` | the whole log as a file download |
 | `/oldlog` | the previous log, from before the last **Start a new log**, as a file download |

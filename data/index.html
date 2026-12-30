@@ -67,6 +67,8 @@ function duration(seconds) {
   return two(h) + ":" + two(m) + ":" + two(s);
 }
 
+function kilobytes(bytes) { return (bytes / 1024).toFixed(1) + " KB"; }
+
 // The log and the previous log share the memory. Rounded down: 100 is really full
 function memoryFull(data) {
   if (!data.logspace)
@@ -117,7 +119,8 @@ function update() {
     byId("pickupname").textContent = data.pickupname;
     byId("pickup").textContent = data.pickupseconds === null ? "..." : Math.floor(data.pickupseconds / 3600);
     if (data.logsize !== null)               // null: just switched off, or the memory doesn't work
-      byId("logsize").textContent = "Log size: " + (data.logsize / 1024).toFixed(1) + " KB" + memoryFull(data);
+      byId("logsize").textContent = "Log size: " + kilobytes(data.logsize) +
+        (data.oldlogsize ? " (previous log " + kilobytes(data.oldlogsize) + ")" : "") + memoryFull(data);
     byId("warning").hidden = !data.warning;  // the memory for the log is almost full
     byId("warning").textContent = data.warning || "";
     failed = 0;
