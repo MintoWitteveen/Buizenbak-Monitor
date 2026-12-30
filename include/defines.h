@@ -24,9 +24,10 @@
   #define SD_MOSI_PIN         26
   #define SD_SCK_PIN          25
   #define SD_CHIP_SELECT_PIN  32
-#elif defined(BOARD_TTGO_T8_S2)       // LilyGO TTGO T8 ESP32-S2, with an SD card slot on the board
+#elif defined(BOARD_TTGO_T8_S2)       // LilyGO TTGO T8 ESP32-S2; its SD card slot is not needed
   #define HOSTNAME            "Buizenbak-Monitor"
   #define LOCAL_NAME          "buizenbak"
+  #define LOG_IN_FLASH
   #define SD_MISO_PIN         13
   #define SD_MOSI_PIN         11
   #define SD_SCK_PIN          12

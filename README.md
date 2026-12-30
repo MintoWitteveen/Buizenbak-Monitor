@@ -1,6 +1,6 @@
 # Buizenbak-Monitor
 
-An ESP32 board that logs when Oomsjaak's Buizenbak is switched on, when it is switched off, and how long it was on. The log is kept on an SD card or in the memory of the board, and can be viewed and downloaded from a web page served by the board.
+An ESP32 board that logs when Oomsjaak's Buizenbak is switched on, when it is switched off, and how long it was on. The log is kept in the memory of the board and can be viewed and downloaded from a web page served by the board.
 
 **Note that this digital device DOES NOT connect to or even impact the analog (sound) part of the Buizenbak, it is completely isolated from that.**
 
@@ -17,8 +17,8 @@ The board asks for the time when it starts and then every 3 hours. In between, i
 ## Hardware
 
 - One of these boards:
-  - LilyGO TTGO T8 ESP32-S2 V1.1, which has an SD card slot on the board
-  - LilyGO TTGO T-Display ESP32, without an SD card: everything is in the memory of the board (see [Without an SD card](#without-an-sd-card)). Its display is not used
+  - LilyGO TTGO T8 ESP32-S2 V1.1
+  - LilyGO TTGO T-Display ESP32; its display is not used
 - A power supply that keeps the board running for a few seconds after Oomsjaak's Buizenbak is switched off
 
 | | T8 ESP32-S2 | T-Display |
@@ -27,22 +27,22 @@ The board asks for the time when it starts and then every 3 hours. In between, i
 | Web page | `http://buizenbak.local/` | `http://buizenbakmwi.local/` |
 | USB port | `COM17` | `COM5` |
 | **Power signal from Oomsjaak's Buizenbak (high = on, low = off)** | **GPIO17** | **GPIO17** |
-| SD MISO | 13 (on the board) | 33 (only to copy a card) |
-| SD MOSI | 11 (on the board) | 26 (only to copy a card) |
-| SD SCK | 12 (on the board) | 25 (only to copy a card) |
-| SD CS | 10 (on the board) | 32 (only to copy a card) |
+| SD MISO | 13 (slot on the board) | 33 |
+| SD MOSI | 11 (slot on the board) | 26 |
+| SD SCK | 12 (slot on the board) | 25 |
+| SD CS | 10 (slot on the board) | 32 |
 
-On the T8 only the power signal has to be connected. The program also switches on GPIO14, which powers the SD card slot when the board isn't powered over USB.
+Only the power signal has to be connected. An SD card is not needed: the SD pins are only used to [copy the files of a card](#storage) once. On the T8 the program switches on GPIO14 for that, which powers the card slot.
 
 **The power signal pin accepts 3.3 V at most.** Use a voltage divider for a 5 V or 12 V signal, and connect the grounds of Oomsjaak's Buizenbak and the board.
 
-The SD card must be formatted as FAT or exFAT.
+An SD card must be formatted as FAT or exFAT.
 
 ## Installation
 
 You need [PlatformIO](https://platformio.org/) (for example the VS Code extension).
 
-1. Copy `Wifi.example.txt` to the SD card as `Wifi.txt` and fill in your Wi-Fi networks (see [Wi-Fi networks](#wi-fi-networks)). Put the card in the board. Without an SD card, skip this step and add the networks on the config page at the end.
+1. Optional: copy `Wifi.example.txt` to an SD card as `Wifi.txt`, fill in your Wi-Fi networks (see [Wi-Fi networks](#wi-fi-networks)) and put the card in the board for the first start. Without a card you add the networks on the config page at the end.
 2. In `platformio.ini`, set `upload_port` and `monitor_port` of your board to the right port.
 3. Optional: put a picture of 250 x 188 pixels in the `data` folder as `buizenbak.jpg`. The original photo is not in this repository; without a picture the page shows a text in its place.
 4. Upload the web pages and the picture: **Upload Filesystem Image**, or `pio run -e ttgo-t8-s2 -t uploadfs` (for the T-Display: `-e ttgo-t1`).
@@ -107,15 +107,17 @@ You can also:
 
 Forgot the password? Hold the BOOT button on the board for 10 seconds while it is running, and choose a new one on the config page. The log and the other settings stay as they are. Do it right away: until then, anyone on the same network can choose one. (With an SD card you can also remove the `password=` line from `Config.txt`.) The password travels over your network unencrypted and is readable on the card, so don't use one that you use elsewhere.
 
-## Without an SD card
+## Storage
 
-A board with `LOG_IN_FLASH` in `include/defines.h` (the T-Display) keeps the files below in its own memory, in a separate part of 1.25 MB: enough for well over 10,000 sessions. That part uses LittleFS, which is made to survive a power cut, and it isn't touched by uploading the program or the web pages. Erasing the whole flash memory does remove it.
+Both boards keep the files below in their own memory, in a separate part of 1.25 MB: enough for well over 10,000 sessions. That part uses LittleFS, which is made to survive a power cut, and it isn't touched by uploading the program or the web pages. Erasing the whole flash memory does remove it.
 
 You can't take the files out as with a card, so click **Download log** now and then to keep a copy.
 
 To move from an SD card: at its first start the board copies the log, the settings and the networks from a card on the SD pins, if there is one. It only reads the card.
 
-## Files on the SD card or in the memory
+The program can also still keep everything on an SD card: remove `LOG_IN_FLASH` of the board in `include/defines.h` and its `board_build.partitions` line in `platformio.ini`. The log in the memory is not copied back to a card.
+
+## Files
 
 ### Wi-Fi networks
 

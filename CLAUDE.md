@@ -20,7 +20,7 @@ There are two boards, with the same functions:
 
 | Environment | Board | Port | Web page |
 |---|---|---|---|
-| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1, SD slot on the board | COM17 | `buizenbak.local` |
+| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1, log in flash (SD slot unused) | COM17 | `buizenbak.local` |
 | `ttgo-t1` | LilyGO TTGO T-Display (display deliberately unused), no SD card: log in flash | COM5 | `buizenbakmwi.local` |
 
 Always give `-e` when uploading: without it both boards are written. Don't upload to another port: other boards may be connected to this PC.
@@ -33,7 +33,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 |---|---|
 | `src/main.cpp` | setup and loop, watchdog, the `.local` name (mDNS) |
 | `src/PowerLog.cpp` | the task that watches the power signal and writes the log |
-| `src/SdFat.cpp`, `src/FlashStore.cpp` | storage: the SD card, or with `LOG_IN_FLASH` the memory of the board; the same functions |
+| `src/SdFat.cpp`, `src/FlashStore.cpp` | storage: the SD card, or with `LOG_IN_FLASH` the memory of the board; the same functions. Both boards have `LOG_IN_FLASH` now, so `SdFat.cpp` is no longer compiled by a normal build |
 | `partitions_log_in_flash.csv` | flash layout for `LOG_IN_FLASH` |
 | `src/Webserver.cpp` | HTTP routes and page placeholders |
 | `src/Config.cpp` | the settings of the config page (`Config.txt`) |

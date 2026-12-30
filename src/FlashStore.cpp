@@ -101,6 +101,11 @@ static void ImportFromCard(void)
   static const char *const files[] = { POWER_LOG, RESTART_LOG, SESSION_FILE, CONFIG_FILE, WIFI_FILE };
   if (Exists(WIFI_FILE))
     return;
+#ifdef SD_POWER_PIN
+  pinMode(SD_POWER_PIN, OUTPUT);
+  digitalWrite(SD_POWER_PIN, HIGH);
+  delay(20);                    // let the card start
+#endif
   SPI.begin(SD_SCK_PIN, SD_MISO_PIN, SD_MOSI_PIN, SD_CHIP_SELECT_PIN);
   SdFat *card = new SdFat;
   // The second part is for a card without a partition table, see SdFat.cpp
@@ -114,6 +119,9 @@ static void ImportFromCard(void)
   }
   delete card;
   SPI.end();
+#ifdef SD_POWER_PIN
+  digitalWrite(SD_POWER_PIN, LOW);
+#endif
 }
 
 uint8_t MintoSD(void)
