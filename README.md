@@ -25,7 +25,7 @@ The board asks for the time when it starts and then every 3 hours. In between, i
 |---|---|---|
 | Name in PlatformIO | `ttgo-t8-s2` | `ttgo-t1` |
 | Web page | `http://buizenbak.local/` | `http://buizenbakmwi.local/` |
-| USB port | `COM17` | `COM5` |
+| USB port | `COM20` | `COM5` |
 | **Power signal from Oomsjaak's Buizenbak (high = on, low = off)** | **GPIO17** | **GPIO17** |
 
 Besides the power supply, only the power signal has to be connected.
@@ -64,6 +64,7 @@ The page shows:
 - the total runtime of the pickup element, below it, counted in the same way with its own starting hours
 - the last entries of the log as a table (20, or the number set on the config page), newest first; it refreshes by itself
 - the size of the log and of the previous log, if there is one, and how full the memory is with both
+- **Usage per day**: opens a page with a bar graph of the [usage per day](#usage-per-day)
 - **Download log**: saves `PowerLog.txt` to your computer
 - **Config**: opens the config page
 
@@ -75,10 +76,17 @@ The page shows:
 | `/download` | the whole log as a file download |
 | `/oldlog` | the previous log, from before the last **Start a new log**, as a file download |
 | `/config` | the config page |
+| `/usage` | the page with the usage per day |
 
 If the memory with the log doesn't work, the page says so below the table. If that happens during a download, the download is broken off, so an incomplete file never looks complete.
 
-The main page has no password: anyone on the same network can open it.
+The main page and the usage per day have no password: anyone on the same network can open them.
+
+### Usage per day
+
+This page has a bar for each day, with the hours that Oomsjaak's Buizenbak was on. The buttons choose the last week (7 days), the last month (30 days) or the last year (365 days), each including today. Point at a day or tap it to see its exact time. On a phone, the graph of a year can be moved sideways.
+
+A session that goes on after midnight is divided over both days. The current session is included, and so is the previous log. Sessions for which the board didn't know the date can't be put in the graph; the page tells how much time that was.
 
 ### Config page
 

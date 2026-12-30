@@ -151,6 +151,7 @@ bool ConfigStep(bool totalKnown, uint32_t loggedSeconds);   // true when POWER_L
  */
 #define Html                  "/index.html"
 #define ConfigHtml            "/config.html"
+#define UsageHtml             "/usage.html"
 extern AsyncWebServer server;
 void SetupServerONs(void);
 extern String Str_Datetime;         // shown on the web page, updated every second

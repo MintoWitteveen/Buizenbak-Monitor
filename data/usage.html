@@ -1,0 +1,320 @@
+<!DOCTYPE HTML><html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>%NAME% - Usage per day</title>
+  <!-- No percent signs in this file, except around the names that processor() in Webserver.cpp fills in -->
+  <style>
+    body { font-family: Arial; text-align: center; margin: 1rem; }
+    h2 { font-size: 2.5rem; margin-bottom: 0; line-height: 1; }
+    .button { display: inline-block; font-family: Arial; font-size: 1.1rem; padding: 0.7rem 1.4rem; margin-top: 1rem;
+              border: 0; border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; cursor: pointer; }
+    #ranges { display: inline-flex; border: 1px solid #0a6ebd; border-radius: 6px; overflow: hidden; }
+    #ranges button { font: inherit; font-size: 1.1rem; padding: 0.6rem 1.1rem; border: 0; background: white; color: #0a6ebd; cursor: pointer; }
+    #ranges button + button { border-left: 1px solid #0a6ebd; }
+    #ranges button[aria-pressed=true] { background: #0a6ebd; color: white; }
+    #ranges button:focus-visible { outline: 3px solid #f0a000; outline-offset: -4px; }
+    #total { font-size: 2rem; margin: 1.2rem 0 0; }
+    #days { color: #666; margin: 0.3rem 0; }
+    #day { min-height: 1.4rem; font-size: 1.1rem; margin: 1rem 0 0.3rem; }
+    #graph { display: flex; max-width: 72rem; margin: 0 auto; }
+    #axis { flex: none; }
+    #scroll { flex: 1; min-width: 0; overflow-x: auto; }     /* a year is wider than a phone; the hours stay in view */
+    #scroll:focus-visible { outline: 2px solid #0a6ebd; }
+    svg { display: block; }
+    svg text { font-size: 13px; fill: #666; }
+    svg .number { fill: #222; }
+    .grid { stroke: #e4e4e4; }
+    .base { stroke: #999; }
+    .bar { fill: #0a6ebd; }
+    .chosen .bar { fill: #9cc3e2; }
+    .chosen .bar.this { fill: #0a6ebd; }
+    .note { color: #666; max-width: 40rem; margin: 0.6rem auto; }
+    #message { font-weight: bold; min-height: 1.3rem; }
+  </style>
+</head>
+<body>
+  <h2>%NAME%</h2>
+  <p>Usage per day</p>
+  <div id="ranges" role="group" aria-label="Period">
+    <button data-days="7">Last week</button><button data-days="30">Last month</button><button data-days="365">Last year</button>
+  </div>
+  <p id="total">...</p>
+  <p id="days"></p>
+  <p id="day" aria-live="polite"></p>
+  <div id="graph">
+    <svg id="axis" width="52" height="320" aria-hidden="true"></svg>
+    <div id="scroll" tabindex="0" role="group" aria-label="Bar graph of the hours per day. Use the left and right arrow keys to go through the days"></div>
+  </div>
+  <p class="note" id="note"></p>
+  <p id="message">Loading the log...</p>
+  <a class="button" href="/">Back</a>
+</body>
+<script>
+var HEIGHT = 320, TOP = 24, BOTTOM = 290;     // of the graph; the bars stand on BOTTOM, the dates are below it
+var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+var range = 7;            // days shown, including today
+var logged = null;        // usage from the logs, see readLogs()
+var board = null;         // the last answer of /data
+var logSizes = "";        // of the logs in 'logged': they are only read again when this changes
+var loading = false;
+var shown = [];           // the days in the graph: {date, seconds}
+var step = 0;             // width of a day in the graph
+var chosen = -1;          // day pointed at
+
+function byId(id) { return document.getElementById(id); }
+function two(n) { return n < 10 ? "0" + n : "" + n; }
+function key(date) { return date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate()); }
+function addDays(date, n) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n); }
+function shortDate(date) { return date.getDate() + " " + MONTHS[date.getMonth()].slice(0, 3); }
+
+// "2026-12-26", "20:15:03" -> Date, or null when the board didn't know the time
+function moment(day, time) {
+  var d = /^(\d+)-(\d+)-(\d+)$/.exec(day), t = /^(\d+):(\d+):(\d+)$/.exec(time);
+  return d && t ? new Date(+d[1], d[2] - 1, +d[3], +t[1], +t[2], +t[3]) : null;
+}
+
+function hours(seconds) {
+  var minutes = Math.round(seconds / 60);
+  if (minutes == 0)
+    return seconds > 0 ? "less than 1 min" : "not used";
+  var h = Math.floor(minutes / 60), m = minutes - 60 * h;
+  return (h ? h + " h" : "") + (h && m ? " " : "") + (m ? m + " min" : "");
+}
+
+// Adds a session to the days it was in: one that goes on after midnight counts for both days
+function addSession(usage, end, seconds) {
+  var from = new Date(end.getTime() - 1000 * seconds);
+  while (from < end) {
+    var midnight = addDays(from, 1);
+    var until = midnight < end ? midnight : end;
+    usage[key(from)] = (usage[key(from)] || 0) + (until - from) / 1000;
+    from = until;
+  }
+}
+
+/*
+ * usage:   seconds per day, by "yyyy-mm-dd"
+ * undated: sessions that can't be placed, [the last known day before it, seconds]
+ * first:   the first day in the logs
+ */
+function readLogs(text) {
+  var result = { usage: {}, undated: [], first: "" }, on = null, last = "";
+  text.split("\n").forEach(function(line) {
+    var f = line.trim().split(",");       // date,time,ON  or  date,time,OFF,duration[,estimated]
+    if (f.length < 3)
+      return;
+    var when = moment(f[0], f[1]);
+    if (when) {
+      last = f[0];
+      result.first = result.first || last;
+    }
+    if (f[2] == "ON") {
+      on = when;
+    } else if (f[2] == "OFF") {
+      var d = /^(\d+):(\d+):(\d+)$/.exec(f[3] || "");
+      var seconds = d ? 3600 * d[1] + 60 * d[2] + +d[3] : 0;
+      if (!when && on)
+        when = new Date(on.getTime() + 1000 * seconds);
+      if (when)
+        addSession(result.usage, when, seconds);
+      else if (seconds)
+        result.undated.push([last, seconds]);
+      on = null;
+    }
+  });
+  return result;
+}
+
+function svg(parent, name, attributes, text) {
+  var element = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (var a in attributes)
+    element.setAttribute(a, attributes[a]);
+  if (text !== undefined)
+    element.textContent = text;
+  parent.appendChild(element);
+  return element;
+}
+
+// The board's clock; without it (no internet yet) the one of this computer or phone
+function boardTime() {
+  var parts = board.datetime.split(/ +/);
+  return moment(parts[0], parts[1]) || new Date();
+}
+
+function show() {
+  if (!logged || !board)
+    return;
+  var now = boardTime(), usage = {}, total = 0, used = 0, most = 0, undated = 0;
+  for (var k in logged.usage)
+    usage[k] = logged.usage[k];
+  if (board.on)                            // the current session is not in the log yet
+    addSession(usage, now, board.seconds);
+  shown = [];
+  for (var i = range - 1; i >= 0; i--) {
+    var date = addDays(now, -i), seconds = usage[key(date)] || 0;
+    shown.push({ date: date, seconds: seconds });
+    total += seconds;
+    used += seconds > 0 ? 1 : 0;
+    most = Math.max(most, seconds);
+  }
+  var firstDay = key(shown[0].date);
+  logged.undated.forEach(function(u) { if ((u[0] || logged.first || key(now)) >= firstDay) undated += u[1]; });
+
+  byId("total").textContent = total > 0 ? hours(total) : "Not used";
+  byId("days").textContent = "in the last " + range + " days, used on " + used + (used == 1 ? " day" : " days");
+  var notes = [];
+  if (logged.first > firstDay)
+    notes.push("The log starts on " + shortDate(moment(logged.first, "00:00:00")) + ".");
+  if (undated)
+    notes.push("Not in the graph: " + hours(undated) + " for which the board didn't know the date.");
+  byId("note").textContent = notes.join(" ");
+  draw(most);
+}
+
+function draw(most) {
+  var scroll = byId("scroll"), axis = byId("axis");
+  var atEnd = !scroll.firstChild || scroll.scrollLeft + scroll.clientWidth >= scroll.scrollWidth - 2;
+  var left = scroll.scrollLeft;
+
+  // The scale: at most 6 lines, on whole numbers
+  var unit = 6 * 3600;
+  [300, 600, 900, 1800, 3600, 7200, 10800, 14400].some(function(u) { if (6 * u < most) return false; unit = u; return true; });
+  var top = Math.max(1, Math.ceil(most / unit)) * unit;
+  function y(seconds) { return BOTTOM - (BOTTOM - TOP) * seconds / top; }
+
+  step = range == 365 ? 3 : scroll.clientWidth / range;   // whole pixels for a year, so that all bars look the same
+  var width = Math.floor(step * range), bar = Math.min(56, step - Math.max(1, Math.min(8, step / 4)));
+  scroll.textContent = axis.textContent = "";
+  var plot = svg(scroll, "svg", { width: width, height: HEIGHT });
+  for (var s = 0; s <= top; s += unit) {
+    var line = Math.round(y(s)) + 0.5;
+    svg(plot, "line", { x1: 0, x2: width, y1: line, y2: line, "class": s ? "grid" : "base" });
+    svg(axis, "text", { x: 46, y: line + 4, "text-anchor": "end" }, unit < 3600 ? s / 60 + " min" : s / 3600 + " h");
+  }
+  var every = Math.ceil(66 / step);        // days between the dates in a month
+  shown.forEach(function(day, i) {
+    var middle = (i + 0.5) * step, text = "", number = day.date.getDate();
+    if (day.seconds > 0) {
+      var height = Math.max(2, BOTTOM - y(day.seconds)), r = Math.min(4, bar / 3, height);
+      svg(plot, "path", { "class": "bar", "data-day": i, d: "M" + (middle - bar / 2) + " " + BOTTOM + "v" + (r - height) +
+        "q0 " + -r + " " + r + " " + -r + "h" + (bar - 2 * r) + "q" + r + " 0 " + r + " " + r + "v" + (height - r) + "z" });
+      if (range == 7) {
+        var minutes = Math.round(day.seconds / 60), h = Math.floor(minutes / 60);
+        svg(plot, "text", { x: middle, y: BOTTOM - height - 6, "text-anchor": "middle", "class": "number" }, h + ":" + two(minutes - 60 * h));
+      }
+    }
+    if (range == 7)
+      text = DAYS[day.date.getDay()].slice(0, 3) + " " + number;
+    else if (range == 30)
+      text = (range - 1 - i) / every == Math.floor((range - 1 - i) / every) ? shortDate(day.date) : "";
+    else if (number == 1)
+      text = MONTHS[day.date.getMonth()].slice(0, 3) + (day.date.getMonth() ? "" : " " + day.date.getFullYear());
+    if (range == 365 && number == 1)
+      svg(plot, "line", { x1: i * step, x2: i * step, y1: BOTTOM, y2: BOTTOM + 6, "class": "base" });
+    if (text && range == 365 && i * step + 8 * text.length < width)
+      svg(plot, "text", { x: i * step + 3, y: BOTTOM + 20 }, text);
+    else if (text && range < 365)
+      svg(plot, "text", { x: Math.min(middle, width - 4 * text.length), y: BOTTOM + 20, "text-anchor": "middle" }, text);
+  });
+  scroll.scrollLeft = atEnd ? scroll.scrollWidth : left;
+  choose(chosen);
+}
+
+// Shows the day that is pointed at above the graph; -1: none
+function choose(i) {
+  chosen = i;
+  var plot = byId("scroll").firstChild, day = shown[i];
+  if (!plot)
+    return;
+  plot.setAttribute("class", day ? "chosen" : "");
+  plot.querySelectorAll(".bar").forEach(function(bar) {
+    bar.setAttribute("class", bar.getAttribute("data-day") == i ? "bar this" : "bar");
+  });
+  byId("day").textContent = !day ? "Point at a day or tap it to see its usage" :
+    DAYS[day.date.getDay()] + " " + day.date.getDate() + " " + MONTHS[day.date.getMonth()] + " " + day.date.getFullYear() + ": " + hours(day.seconds);
+}
+
+function point(event) {
+  var plot = byId("scroll").firstChild;
+  if (plot && step)
+    choose(Math.max(0, Math.min(range - 1, Math.floor((event.clientX - plot.getBoundingClientRect().left) / step))));
+}
+
+function setRange(days) {
+  range = days;
+  chosen = -1;
+  document.querySelectorAll("#ranges button").forEach(function(b) { b.setAttribute("aria-pressed", b.dataset.days == days); });
+  byId("scroll").textContent = "";         // so that draw() goes to the end: today
+  show();
+}
+
+// 404: that log is empty or not there
+function getLog(address) {
+  return fetch(address, { cache: "no-store" }).then(function(response) {
+    if (response.status == 404)
+      return "";
+    return response.text().then(function(text) {
+      if (response.ok)
+        return text;
+      throw { text: text };                // the text is the error then
+    });
+  });
+}
+
+// The previous log is needed too: a new log can have been started this week
+function update() {
+  if (loading)
+    return;
+  loading = true;
+  var again = 30000;
+  fetch("/data", { cache: "no-store" }).then(function(response) {
+    if (!response.ok)
+      throw {};
+    return response.json();
+  }).then(function(data) {
+    var sizes = data.logsize + "," + data.oldlogsize;
+    if (logged && (sizes == logSizes || data.logsize === null)) {
+      board = data;
+      return;
+    }
+    return getLog("/oldlog").then(function(old) {
+      return getLog("/download").then(function(text) {
+        logged = readLogs(old + "\n" + text);
+        logSizes = sizes;
+        board = data;
+      });
+    });
+  }).then(function() {
+    byId("message").textContent = "";
+    show();
+  }).catch(function(error) {               // the graph stays as it is
+    byId("message").textContent = error.text || (logged ? "No connection, these are old values" : "No connection");
+    again = 3000;
+  }).then(function() {
+    loading = false;
+    setTimeout(update, again);
+  });
+}
+
+document.querySelectorAll("#ranges button").forEach(function(b) { b.onclick = function() { setRange(+b.dataset.days); }; });
+byId("scroll").addEventListener("pointermove", point);
+byId("scroll").addEventListener("pointerdown", point);
+byId("scroll").addEventListener("pointerleave", function(event) { if (event.pointerType == "mouse") choose(-1); });
+byId("scroll").addEventListener("keydown", function(event) {
+  var move = event.key == "ArrowLeft" ? -1 : event.key == "ArrowRight" ? 1 : 0;
+  if (!move || !shown.length)
+    return;
+  event.preventDefault();
+  choose(chosen < 0 ? range - 1 : Math.max(0, Math.min(range - 1, chosen + move)));
+  var x = chosen * step;
+  if (x < this.scrollLeft || x > this.scrollLeft + this.clientWidth - step)
+    this.scrollLeft = x - this.clientWidth / 2;
+});
+window.addEventListener("resize", show);
+setRange(7);
+update();
+</script>
+</html>

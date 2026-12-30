@@ -20,7 +20,7 @@ There are two boards, with the same functions:
 
 | Environment | Board | Port | Web page |
 |---|---|---|---|
-| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1 | COM17 | `buizenbak.local` |
+| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1 | COM20 | `buizenbak.local` |
 | `ttgo-t1` | LilyGO TTGO T-Display (display deliberately unused) | COM5 | `buizenbakmwi.local` |
 
 Always give `-e` when uploading: without it both boards are written. Don't upload to another port: other boards may be connected to this PC.
@@ -39,7 +39,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 | `src/Config.cpp` | the settings of the config page (`Config.txt`) |
 | `src/Wifi.cpp`, `src/NTP.cpp` | Wi-Fi and time |
 | `include/defines.h` | settings per board (pins, names), other settings and all shared declarations |
-| `data/index.html`, `data/config.html` | the web page and the config page (SPIFFS) |
+| `data/index.html`, `data/config.html`, `data/usage.html` | the web page, the config page and the usage per day (SPIFFS) |
 | `Wifi.example.txt` | the format of `Wifi.txt` |
 | `build_time.py` | defines `COMPILED_AT` for the `%COMPILED%` placeholder, which no page uses at the moment |
 
@@ -51,7 +51,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 - **Power-off logging comes first.** The board only has a few seconds of power after the signal goes low. `PowerLogTask` runs at a higher priority than `loop()` and starts first in `setup()`. Don't add anything that can delay it.
 - **Storage:** the boards don't use an SD card any more; the README leaves it out on purpose. Older names (`MintoSD`, `SdReady`, `SdPaused`) and "the card" in comments mean the memory of the board. Only `PowerLogTask` writes. All access goes through the functions in `SdFat.cpp` or `FlashStore.cpp` (keep both the same), which hold a lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.
 - **`SdPaused`:** nothing may touch the files for `SD_PAUSE_US` after the `OFF` line has been written, or after a start with the signal low, because the power can go during a write. The storage functions then fail without setting `SdReady` to false, and the web server answers 423. Don't add access that gets around it.
-- **`Session.txt`** holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html`: change both together.
+- **`Session.txt`** holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html` and `data/usage.html`: change them together.
 - **`LOG_IN_FLASH`:** the files are on LittleFS in the partition `log`. Its subtype 0x40 keeps SPIFFS and `uploadfs` away from it; don't change that or its place, or the log is lost. This LittleFS version ignores `O_APPEND`: `WriteText()` goes to the end itself. The memory is only formatted when it never was before. While there is no `Wifi.txt`, the files are copied from an SD card, if there is one.
 - **New log:** `ConfigStep()` first saves the new start hours with `new_log=1`, then renames the log to `OldLog.txt`, then removes that mark, so a power cut in between is finished at the next start. Keep that order.
 - **Full memory:** the logs leave `STORAGE_RESERVE` bytes free. At that point `AppendFile()` skips the line but reports success, on purpose: a write that really fails sets `SdReady` to false, and then the downloads, the config page and "new log" stop too. `/data` has a `warning` text below `STORAGE_LOW`. `Restarts.txt` is moved to `OldRestarts.txt` at `MAX_RESTART_LOG`.
@@ -62,7 +62,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 - **The GitHub repository is public.** The photo `data/buizenbak.jpg` and `pictures/` are deliberately not in it.
 - **Web server** handlers run in their own task. Read shared strings under `LOCK_VALUES()`.
 - **Config:** `PowerLogTask` reads and writes `Config.txt` in `ConfigStep()`; the web server uses `GetConfig()` and `SaveConfig()`. The comment at the top of `Config.cpp` says what to change for a new setting. The password goes with every POST to `/config`; there are no sessions. Never put a password in the code, print it, or serve `Config.txt`.
-- **`data/index.html`** and **`data/config.html`** must not contain percent signs other than the `%NAME%` placeholders: the template processor treats them as placeholders (no CSS percentages, no JavaScript modulo). After changing one, the filesystem image must be uploaded again.
+- **The pages in `data/`** must not contain percent signs other than the `%NAME%` placeholders: the template processor treats them as placeholders (no CSS percentages, no JavaScript modulo). `usage.html` reads both whole logs and adds up the days in the browser, so the board does no work for it. After changing a page, the filesystem image must be uploaded again.
 - **Include order** in `defines.h`: `SPIFFS.h` before `SdFat.h`.
 - **Names:** `LOCAL_NAME` is the address of the web page (without `.local`), different for each board, `HOSTNAME` the name the router sees. They differ on purpose.
 - **README.md:** the sentences about the isolation from the analog part and about Daylight Savings time were written by the user. Leave them as they are.

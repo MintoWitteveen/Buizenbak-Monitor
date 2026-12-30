@@ -319,6 +319,9 @@ void SetupServerONs(void)
     request->send(response);
   });
   server.on("/config", HTTP_POST, HandleConfig);
+  server.on("/usage", HTTP_GET, [](AsyncWebServerRequest *request) {
+    request->send(SPIFFS, UsageHtml, String(), false, processor);
+  });
   // Route for root / web page
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
     request->send(SPIFFS, Html, String(), false, processor);
