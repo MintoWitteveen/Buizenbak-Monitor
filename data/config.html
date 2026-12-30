@@ -12,6 +12,11 @@
     #pickupname { width: 20rem; }
     .button { display: inline-block; font-family: Arial; font-size: 1.1rem; padding: 0.7rem 1.4rem; margin-top: 1.5rem;
               border: 0; border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; cursor: pointer; }
+    .small { padding: 0.3rem 0.8rem; font-size: 0.9rem; margin: 0.2rem 0 0.2rem 0.6rem; background: #666; }
+    #networks { list-style: none; padding: 0; margin: 0.4rem 0; overflow-wrap: anywhere; }
+    h3 { margin: 2.5rem 0 0; }
+    .check { font-size: 1rem; color: black; margin: 0.6rem 0 0; }
+    .check input { width: auto; }
     #message { min-height: 1.3rem; font-weight: bold; }
     .error { color: #d00000; }
     .good { color: #1a7f37; }
@@ -40,11 +45,31 @@
     <input type="number" id="loglines" min="1" max="200" step="1" required>
     <br><button class="button">Save</button>
   </form>
+  <form id="wifi" hidden>
+    <h3>Wi-Fi networks</h3>
+    <ul id="networks"></ul>
+    <label for="addnetwork">Name of a new network (or a known one, to change its password)</label>
+    <input type="text" id="addnetwork" maxlength="31" autocapitalize="off" autocomplete="off" required>
+    <label for="networkpassword">Password of that network</label>
+    <input type="password" id="networkpassword" maxlength="64" autocomplete="new-password">
+    <br><button class="button">Add network</button>
+    <p>Without a known network, the board makes its own after 5 minutes: <b id="setupname"></b>, password <b id="setuppassword"></b>.<br>
+       Write this down. Connect to it and open <b>http://192.168.4.1/config</b></p>
+  </form>
+  <form id="newlog" hidden>
+    <h3>New log</h3>
+    <p>Starts an empty log, for example after fitting new parts.<br>
+       A part that you don't tick keeps its total runtime, rounded to whole hours.</p>
+    <label class="check"><input type="checkbox" id="newtubes"> New KT120 tubes: start at 0 hours</label>
+    <label class="check"><input type="checkbox" id="newpickup"> New pickup element: start at 0 hours</label>
+    <button class="button">Start a new log</button>
+    <p id="oldlog" hidden><a href="/oldlog">Download the previous log</a> (kept until you start a new log again)</p>
+  </form>
   <p id="message"></p>
   <a class="button" href="/">Back</a>
 </body>
 <script>
-var state = "%PASSWORDSTATE%";      // set, none (choose one now) or unknown (the SD card can't be read)
+var state = "%PASSWORDSTATE%";      // set, none (choose one now) or unknown (the settings can't be read)
 
 function byId(id) { return document.getElementById(id); }
 
@@ -58,6 +83,31 @@ function show(data) {
   byId("pickupname").value = data.pickupname;
   byId("pickuphours").value = data.pickuphours;
   byId("loglines").value = data.loglines;
+  byId("oldlog").hidden = !data.oldlog;
+  showNetworks(data);
+}
+
+function showNetworks(data) {
+  var list = byId("networks");
+  list.textContent = !data.networks ? "The networks can't be read now" : data.networks.length ? "" : "None yet";
+  (data.networks || []).forEach(function(name) {
+    var item = document.createElement("li"), button = document.createElement("button");
+    item.textContent = name;
+    button.textContent = "Remove";
+    button.type = "button";
+    button.className = "button small";
+    button.onclick = function() {
+      if (confirm("Remove network " + name + "?"))
+        send({ password: byId("password").value, removenetwork: name }, function(data) {
+          showNetworks(data);
+          message("Network removed", "good");
+        });
+    };
+    item.appendChild(button);
+    list.appendChild(item);
+  });
+  byId("setupname").textContent = data.setupname;
+  byId("setuppassword").textContent = data.setuppassword;
 }
 
 function send(values, done) {
@@ -85,6 +135,8 @@ byId("login").onsubmit = function(event) {
   send(values, function(data) {
     byId("login").hidden = true;
     byId("settings").hidden = false;
+    byId("wifi").hidden = false;
+    byId("newlog").hidden = false;
     show(data);
   });
 };
@@ -103,8 +155,39 @@ byId("settings").onsubmit = function(event) {
   });
 };
 
+byId("wifi").onsubmit = function(event) {
+  event.preventDefault();
+  send({
+    password: byId("password").value,
+    addnetwork: byId("addnetwork").value,
+    networkpassword: byId("networkpassword").value
+  }, function(data) {
+    showNetworks(data);
+    byId("addnetwork").value = byId("networkpassword").value = "";
+    message("Network saved", "good");
+  });
+};
+
+byId("newlog").onsubmit = function(event) {
+  event.preventDefault();
+  var tubes = byId("newtubes").checked, pickup = byId("newpickup").checked;
+  var values = { password: byId("password").value, newlog: 1 };
+  if (tubes)
+    values.newtubes = 1;
+  if (pickup)
+    values.newpickup = 1;
+  if (!confirm("Start a new log? KT120 tubes: " + (tubes ? "back to 0 hours" : "keep their hours") +
+               ". Pickup element: " + (pickup ? "back to 0 hours." : "keeps its hours.")))
+    return;
+  send(values, function(data) {
+    show(data);
+    byId("newtubes").checked = byId("newpickup").checked = false;
+    message("New log started", "good");
+  });
+};
+
 if (state == "unknown") {
-  message("SD card missing or not working", "error");
+  message("%STORAGEERROR%", "error");
 } else {
   byId("login").hidden = false;
   if (state == "none") {

@@ -5,8 +5,29 @@
 String Str_Datetime;              // see defines.h
 SemaphoreHandle_t ValuesLock;     // guards the strings above, created at the start of setup()
 
+// Clears the password of the config page when the BOOT button is held, for when it has been forgotten
+static void CheckResetButton(void) {
+  static uint32_t since = 0;            // 0: not pressed
+  if (digitalRead(RESET_BUTTON_PIN) == HIGH) {
+    since = 0;
+    return;
+  }
+  if (since == 0)
+    since = millis() | 1;
+  if (millis() - since < RESET_BUTTON_MS)
+    return;
+  since = millis() | 1;
+  Config config;
+  if (!GetConfig(&config) || config.password[0] == 0)
+    return;
+  config.password[0] = 0;
+  Serial.println(SaveConfig(config) ? "Password of the config page cleared: choose a new one on that page"
+                                    : "Could not clear the password of the config page");
+}
+
 void setup() {
   Serial.begin(115200);
+  pinMode(RESET_BUTTON_PIN, INPUT_PULLUP);
   esp_task_wdt_init(WATCHDOG_STARTUP_S, true);    // restart when setup() hangs, also when PowerLogTask blocks it
   enableLoopWDT();
   SetTimeZone();                          // the power log writes local time
@@ -57,6 +78,8 @@ static void PrintStatus(void) {
 
 void loop() {
   static int oldsecond = -1, oldminute = -1;
+
+  CheckResetButton();
 
   time_t rawtime = time(nullptr);     // UTC, kept up to date in the background
   struct tm now;

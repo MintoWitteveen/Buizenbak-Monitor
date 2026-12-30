@@ -11,11 +11,14 @@
 /*
  * Everything that differs between the boards. platformio.ini sets BOARD_...
  * HOSTNAME         name of the board in the router (no spaces or apostrophes)
+ * LOG_IN_FLASH     no SD card: the log and the settings are in the memory of the board (FlashStore.cpp). Also needs
+ *                  board_build.partitions in platformio.ini. The SD pins are then only used to copy the files of a card once
  * LOCAL_NAME       the web page is at http://LOCAL_NAME.local/ (lower case, no spaces); different for each board
  */
-#if defined(BOARD_TTGO_T1)            // LilyGO TTGO T-Display, with a separate SD card module
+#if defined(BOARD_TTGO_T1)            // LilyGO TTGO T-Display, without an SD card
   #define HOSTNAME            "Buizenbak-Monitor-MWI"
   #define LOCAL_NAME          "buizenbakmwi"
+  #define LOG_IN_FLASH
   // Chip select not on GPIO2: that is a boot strapping pin, and the card pulling it high blocked uploads
   #define SD_MISO_PIN         33
   #define SD_MOSI_PIN         26
@@ -33,18 +36,28 @@
   #error "Unknown board: add its settings here and its BOARD_... name in platformio.ini"
 #endif
 //=======================================================================================================================
+#define RESET_BUTTON_PIN      0             // the BOOT button on both boards: clears the password of the config page
+#define RESET_BUTTON_MS       10000         // when it is held this long
 #define PAGE_TITLE            "Oomsjaak's Buizenbak"  // title of the web page
 #define WATCHDOG_STARTUP_S    120           // the same for setup(), which can wait for the Wi-Fi and the time
 #define WATCHDOG_TIMEOUT_S    30            // restart the board when loop() hangs this long
 
 //=======================================================================================================================
 /*
- * Wifi Stuff. The networks and passwords are in a file on the SD card, see Wifi.example.txt
+ * Wifi Stuff. The networks and passwords are in a file with the log, see Wifi.example.txt. They can be changed on the
+ * config page. Without a known network the board makes its own, SETUP_NAME, so that the config page can still be opened
  */
 #define WIFI_FILE             "Wifi.txt"
-#define WIFI_FILE_TIMEOUT     15000   // ms, StartWifi() waits this long for the SD card with WIFI_FILE (longer than SD_PAUSE_US)
+#define WIFI_FILE_TIMEOUT     15000   // ms, StartWifi() waits this long for WIFI_FILE (longer than SD_PAUSE_US)
 #define WIFI_CONNECT_TIMEOUT  30000   // ms, StartWifi() gives up after this and the board starts without Wi-Fi
 #define WIFI_RETRY_INTERVAL   60000   // ms between reconnect attempts while the Wi-Fi is down
+#define SETUP_NAME            HOSTNAME "-Setup"
+#define SETUP_AFTER           300000  // ms without Wi-Fi before the board makes its own network (at once without any known network)
+#define SETUP_STAY            60000   // ms that it stays after the Wi-Fi is back
+#define MAX_WIFI_FILE         2048    // bytes read from WIFI_FILE, with a 0 at the end
+bool NetworkNames(std::vector<String> *names);    // false when the file can't be read
+// Adds a network (or changes its password) or removes it. Returns the error, or nullptr when it is saved
+const char *ChangeNetwork(const String &name, const String &password, bool remove);
 void StartWifi(void);
 uint8_t CheckWifi(void);            // call every second: returns 1 when connected, and reconnects when needed
 //=======================================================================================================================
@@ -58,24 +71,32 @@ bool TimeIsSet(void);               // false until the first NTP time has arrive
 void CheckNTP(void);                // call once a minute: asks again while there is no time
 //=======================================================================================================================
 /*
- * SD card Stuff. The pins are at the top of this file
+ * Storage Stuff: the SD card (SdFat.cpp) or the memory of the board (FlashStore.cpp), with the same functions
  */
+#ifdef LOG_IN_FLASH
+  #define STORAGE_NAME        "memory of the board"
+#else
+  #define STORAGE_NAME        "SD card"
+#endif
+#define STORAGE_ERROR         "The " STORAGE_NAME " is missing or not working"
 #define RESTART_LOG           "Restarts.txt"  // one line per restart
-extern bool SdReady;                // true while the SD card works
+extern bool SdReady;                // true while the SD card or memory works
 extern volatile bool SdPaused;      // true while nothing may use the card: the power can go any moment. Set by PowerLogTask
-uint8_t MintoSD(void);              // opens the card: returns 1 when it works
+uint8_t MintoSD(void);              // opens it: returns 1 when it works
 uint8_t AppendFile(const char *FileName, const char *Text);
 bool OverwriteFile(const char *FileName, const char *Text);
 bool DeleteFile(const char *FileName);
+bool RenameFile(const char *From, const char *To);
 bool FileSize(const char *FileName, uint32_t *Size);    // false when the card doesn't work
 int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size);
 //=======================================================================================================================
 /*
- * Power log Stuff, see PowerLog.cpp. Only its task writes to the SD card; the web server reads it
+ * Power log Stuff, see PowerLog.cpp. Only its task writes to the storage; the web server reads it
  */
 // The same pin on all boards. High (3.3 V max!) while Oomsjaak's Buizenbak is on, low when it is switched off
 #define POWER_SENSE_PIN       17
 #define POWER_LOG             "PowerLog.txt"
+#define OLD_LOG               "OldLog.txt"    // POWER_LOG before the last "new log" on the config page
 #define SESSION_FILE          "Session.txt"   // the OFF line for a session that ends without one
 void StartPowerLog(void);
 bool DeviceOnTime(uint32_t *seconds);   // true while Oomsjaak's Buizenbak is on; seconds = time on in this session
@@ -84,7 +105,7 @@ bool TotalRuntime(uint32_t *tubeSeconds, uint32_t *pickupSeconds);
 const char *RestartReason(void);    // why the board (re)started
 //=======================================================================================================================
 /*
- * Config Stuff, see Config.cpp: the settings on the config page, stored on the SD card
+ * Config Stuff, see Config.cpp: the settings on the config page, stored next to the log
  */
 #define CONFIG_FILE           "Config.txt"
 #define MAX_START_HOURS       100000
@@ -95,11 +116,16 @@ struct Config {
   char     pickupName[81] = "Benz Micro Ace Medium";    // in UTF-8: an accented letter takes 2 bytes
   uint32_t logLines = 20;           // rows of the log table on the web page
   char     password[64] = "";       // of the config page; empty: not chosen yet
+  bool     newLog = false;          // busy starting a new log: POWER_LOG still has to be renamed
+  char     setupPassword[16] = "";  // of the network SETUP_NAME; the board makes one up at its first start
 };
 bool GetConfig(Config *config);         // false while CONFIG_FILE has not been read yet
 bool SaveConfig(const Config &config);  // for the web server: waits until it is on the card, false when that failed
+bool SaveNetworks(const char *text);    // the same for the whole text of WIFI_FILE
+// Renames POWER_LOG to OLD_LOG. The hours in it go to the start hours, but new tubes or a new pickup element start at 0
+bool StartNewLog(bool newTubes, bool newPickup);
 void ReloadConfig(void);                // the next two are only for PowerLogTask
-void ConfigStep(void);
+bool ConfigStep(bool totalKnown, uint32_t loggedSeconds);   // true when POWER_LOG has been renamed
 //=======================================================================================================================
 /*
  * WebServer Stuff. The web pages are data/index.html and data/config.html: send them to the board with "Upload Filesystem Image"

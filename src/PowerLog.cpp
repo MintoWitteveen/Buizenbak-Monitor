@@ -4,7 +4,8 @@
 /*
  * Logs when Oomsjaak's Buizenbak, which powers this board, is switched on and off.
  * This runs in its own task with a higher priority than loop(), so the Wi-Fi, which can block for many seconds,
- * never delays the power-off line. Only this task writes to the SD card; the web server reads it.
+ * never delays the power-off line. Only this task writes to the SD card or the
+ * memory that is used instead (in this file 'the card' means either of them); the web server reads it.
  *
  * POWER_LOG, one line per event: date,time,ON   or   date,time,OFF,time it was on (hours:minutes:seconds)
  * Date and time come from NTP. The board has no clock of its own, so they are "unknown" when Oomsjaak's Buizenbak is
@@ -302,8 +303,11 @@ static void PowerLogTask(void *)
       }
       if (!restartLogged && TimeIsSet() && !offPending)
         restartLogged = LogRestart();
-      if (!offPending && samples == 0)
-        ConfigStep();
+      if (!offPending && samples == 0 && ConfigStep(totalKnown && !total.busy, ended)) {
+        total.Restart();          // a new log was started: this session goes on in it, with a new ON line
+        ended = 0;
+        onPending = deviceOn;
+      }
     }
 
     vTaskDelay(pdMS_TO_TICKS(SAMPLE_MS));

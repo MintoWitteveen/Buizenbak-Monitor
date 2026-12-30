@@ -1,0 +1,9 @@
+# For boards with LOG_IN_FLASH: the usual 4 MB layout, with the second program slot used for the log and the settings.
+# The type 0x40 of "log" is our own, so that neither SPIFFS nor "Upload Filesystem Image" can take it for the web pages.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000
+otadata,  data, ota,     0xe000,   0x2000
+app0,     app,  ota_0,   0x10000,  0x140000
+log,      data, 0x40,    0x150000, 0x140000
+spiffs,   data, spiffs,  0x290000, 0x160000
+coredump, data, coredump,0x3f0000, 0x10000

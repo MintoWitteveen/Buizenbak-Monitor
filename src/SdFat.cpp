@@ -1,4 +1,5 @@
 #include "defines.h"
+#ifndef LOG_IN_FLASH          // those boards use FlashStore.cpp
 
 SdFat sd;
 bool SdReady = false;     // also used in PowerLog.cpp: retry when false
@@ -100,6 +101,16 @@ bool DeleteFile(const char *FileName)
     return SdReady && !SdPaused && (!sd.exists(FileName) || sd.remove(FileName));
 }
 
+// Replaces a file that already has the new name
+bool RenameFile(const char *From, const char *To)
+{
+    SdGuard guard;
+    if (!SdReady || SdPaused)
+        return false;
+    SdReady = (!sd.exists(To) || sd.remove(To)) && sd.rename(From, To);
+    return SdReady;                     // PowerLog.cpp retries MintoSD()
+}
+
 // Size of a file, 0 when it doesn't exist. Returns false when the card doesn't work
 bool FileSize(const char *FileName, uint32_t *Size)
 {
@@ -141,3 +152,4 @@ int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size
         SdReady = false;                // PowerLog.cpp retries MintoSD()
     return count;
 }
+#endif

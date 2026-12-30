@@ -27,6 +27,8 @@ static String processor(const String &var)
     return CopyValue(Str_Datetime);
   if (var == "COMPILED")
     return COMPILED_AT;
+  if (var == "STORAGEERROR")
+    return STORAGE_ERROR;
   if (var == "PASSWORDSTATE") {
     Config config;
     return !GetConfig(&config) ? "unknown" : config.password[0] ? "set" : "none";
@@ -34,22 +36,22 @@ static String processor(const String &var)
   return String();
 }
 
-#define PAUSED_TEXT "Just switched off: the SD card can be used again in a few seconds"
+#define PAUSED_TEXT "Just switched off: the " STORAGE_NAME " can be used again in a few seconds"
 #define ENTRY_SIZE 72     // bytes in the log for one row of the table (an ON and an OFF line), at most
 
 /*
- * Sends POWER_LOG from the SD card, piece by piece so a large file fits. The whole file as a download, otherwise only
+ * Sends POWER_LOG or OLD_LOG, piece by piece so a large file fits. The whole file as a download, otherwise only
  * the end. That can start halfway a line, but those first lines are too old for the web page to show.
  */
-static void SendLog(AsyncWebServerRequest *request, bool download)
+static void SendLog(AsyncWebServerRequest *request, const char *file, bool download)
 {
   uint32_t size;
   if (SdPaused) {                       // 423: the page keeps its table and tries again
     request->send(423, "text/plain", PAUSED_TEXT);
     return;
   }
-  if (!FileSize(POWER_LOG, &size)) {
-    request->send(503, "text/plain", "SD card missing or not working");
+  if (!FileSize(file, &size)) {
+    request->send(503, "text/plain", STORAGE_ERROR);
     return;
   }
   if (size == 0) {
@@ -62,16 +64,16 @@ static void SendLog(AsyncWebServerRequest *request, bool download)
   uint32_t start = (!download && size > tail) ? size - tail : 0;
   // The size is sent first, so the browser knows when a part is missing
   AsyncWebServerResponse *response = request->beginResponse("text/plain", size - start,
-    [request, start](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
-      int count = ReadFile(POWER_LOG, start + index, buffer, maxLen);
+    [request, file, start](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
+      int count = ReadFile(file, start + index, buffer, maxLen);
       if (count > 0)
         return count;
-      Serial.println("Can't read the log from the SD card, download stopped");
+      Serial.println("Can't read the log, download stopped");
       request->client()->abort();       // not close(): that deletes the request while the library still uses it
       return 0;
     });
   if (download)
-    response->addHeader("Content-Disposition", "attachment; filename=\"" POWER_LOG "\"");
+    response->addHeader("Content-Disposition", String("attachment; filename=\"") + file + "\"");
   response->addHeader("Cache-Control", "no-store");
   request->send(response);
 }
@@ -88,11 +90,24 @@ static String JsonText(const char *text)
   return json + "\"";
 }
 
-// The answer to the config page
+// The answer to the config page. Only the names of the networks, never their passwords
 static String Settings(const Config &config)
 {
+  uint32_t oldSize;
+  bool oldLog = FileSize(OLD_LOG, &oldSize) && oldSize > 0;
+  std::vector<String> names;
+  String networks = "null";             // can't be read now
+  if (NetworkNames(&names)) {
+    networks = "[";
+    for (const String &name : names)
+      networks += (networks.length() > 1 ? "," : "") + JsonText(name.c_str());
+    networks += "]";
+  }
   return String("{\"hours\":") + config.tubeStartHours + ",\"pickupname\":" + JsonText(config.pickupName) +
-         ",\"pickuphours\":" + config.pickupStartHours + ",\"loglines\":" + config.logLines + "}";
+         ",\"pickuphours\":" + config.pickupStartHours + ",\"loglines\":" + config.logLines +
+         ",\"networks\":" + networks + ",\"setupname\":" + JsonText(SETUP_NAME) +
+         ",\"setuppassword\":" + JsonText(config.setupPassword) +
+         ",\"oldlog\":" + (oldLog ? "true" : "false") + "}";
 }
 
 // Reads a whole number from min to max. Returns false when the text is something else
@@ -115,6 +130,9 @@ static bool ParseNumber(const String &text, uint32_t min, uint32_t max, uint32_t
  * password           check the password
  * password, choose   the first time: this becomes the password
  * password, hours, pickupname, pickuphours, loglines    save the settings (one or more)
+ * password, addnetwork, networkpassword    add a Wi-Fi network, or change its password
+ * password, removenetwork                  remove a Wi-Fi network
+ * password, newlog, newtubes, newpickup    start a new log; the last two (optional) set the hours of that part to 0
  */
 static void HandleConfig(AsyncWebServerRequest *request)
 {
@@ -126,7 +144,7 @@ static void HandleConfig(AsyncWebServerRequest *request)
   Config config;
   bool changed = false;
   if (!SdReady || !GetConfig(&config)) {
-    request->send(503, "text/plain", "SD card missing or not working");
+    request->send(503, "text/plain", STORAGE_ERROR);
     return;
   }
   String password = value("password");
@@ -199,16 +217,33 @@ static void HandleConfig(AsyncWebServerRequest *request)
     return;
   }
   if (changed && !SaveConfig(config)) {
-    request->send(503, "text/plain", "Not saved: SD card missing or not working");
+    request->send(503, "text/plain", "Not saved: " STORAGE_ERROR);
     return;
+  }
+  if (request->hasParam("newlog", true)) {
+    if (SdPaused || !StartNewLog(request->hasParam("newtubes", true), request->hasParam("newpickup", true))) {
+      request->send(503, "text/plain", SdPaused ? PAUSED_TEXT : "Not done: the log is still being read, or the " STORAGE_NAME " doesn't work");
+      return;
+    }
+    GetConfig(&config);
+  }
+  bool remove = request->hasParam("removenetwork", true);
+  if (remove || request->hasParam("addnetwork", true)) {
+    const char *error = SdPaused ? PAUSED_TEXT : remove ? ChangeNetwork(value("removenetwork"), "", true)
+                                               : ChangeNetwork(value("addnetwork"), value("networkpassword"), false);
+    if (error) {
+      request->send(SdPaused ? 423 : 400, "text/plain", error);
+      return;
+    }
   }
   request->send(200, "application/json", Settings(config));
 }
 
 void SetupServerONs(void)
 {
-  server.on("/log", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, false); });
-  server.on("/download", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, true); });
+  server.on("/log", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, POWER_LOG, false); });
+  server.on("/download", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, POWER_LOG, true); });
+  server.on("/oldlog", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, OLD_LOG, true); });
   // All values in one request, used by the web page:
   // {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"pickupname":"..","pickupseconds":0,"loglines":20}
   // tubeseconds and pickupseconds are null while the log has not been read
