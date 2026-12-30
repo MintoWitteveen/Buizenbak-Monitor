@@ -104,7 +104,7 @@ Forgot the password? Hold the BOOT button on the board for 10 seconds while it i
 
 Add your networks on the config page: the name and the password, or only the name for a network without a password. The board connects to the strongest one that it knows. A name has at most 31 characters and can't contain a comma or start with `#`; a password has 8 to 64 characters. There is room for about 2 KB of names and passwords in total.
 
-If the board knows no network, or can't reach one for 5 minutes, it makes its own: `Buizenbak-Monitor-Setup` (T8) or `Buizenbak-Monitor-MWI-Setup` (T-Display). Connect to it and open `http://192.168.4.1/config`. The board makes up the password at its first start; it is on the config page, and on the serial monitor when that network starts. The network stops a minute after the normal Wi-Fi is back.
+If the board knows no network, or can't reach one for a minute, it makes its own: `Buizenbak-Monitor-Setup` (T8) or `Buizenbak-Monitor-MWI-Setup` (T-Display). Connect to it and open `http://192.168.4.1/config`. The board makes up the password at its first start; it is on the config page, and on the serial monitor when that network starts. The network stops a minute after the normal Wi-Fi is back. After you add a network this way, it stops at once and the board tries to connect; if that fails, it comes back within a minute.
 
 The page doesn't show the passwords of your networks, but they are stored unencrypted: anyone who has the board can read them out over USB.
 

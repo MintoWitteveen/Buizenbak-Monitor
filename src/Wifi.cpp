@@ -3,6 +3,7 @@
 static WiFiMulti *wifiMulti = new WiFiMulti;
 static int Networks = 0;                      // number of networks read from WIFI_FILE
 static volatile bool NetworksChanged = false; // on the config page: read them again
+static volatile bool NetworkAdded = false;    // and try to connect
 
 /*
  * WIFI_FILE has one network per line: name,password
@@ -88,6 +89,7 @@ const char *ChangeNetwork(const String &name, const String &password, bool remov
     return "There is no room for another network: remove one first";
   if (!SaveNetworks(text.c_str()))
     return "Not saved: " STORAGE_ERROR;
+  NetworkAdded = !remove;
   NetworksChanged = true;
   return nullptr;
 }
@@ -164,11 +166,14 @@ void StartWifi(void) {
  * Called every second. Only checks the status: wifiMulti->run() scans and connects, which blocks for
  * several seconds, so that is done at most once every WIFI_RETRY_INTERVAL while the connection is down, and less often
  * while somebody uses the network of the board itself, because it interrupts that.
+ * After adding a network through the network of the board itself, that one is stopped first, so that the board connects
+ * in the same way as after a restart. It comes back when none of the networks can be reached.
  */
 uint8_t CheckWifi(void)
 {
-  static uint32_t lastTry = 0, changedAt = 0;
+  static uint32_t lastTry = 0, changedAt = 0, addedAt = 0;
   static bool wasUp = false, setupOn = false;
+  static bool trying = false;   // a network was added through the network of the board itself
   if (NetworksChanged) {
     NetworksChanged = false;
     delete wifiMulti;           // it has no function to remove a network
@@ -176,6 +181,11 @@ uint8_t CheckWifi(void)
     Networks = 0;
     LoadNetworks();
     lastTry = millis() - 5 * WIFI_RETRY_INTERVAL;     // try them at once
+    if (NetworkAdded && setupOn) {
+      trying = true;
+      addedAt = millis();
+    }
+    NetworkAdded = false;
   }
 
   bool up = WiFi.status() == WL_CONNECTED;
@@ -184,6 +194,7 @@ uint8_t CheckWifi(void)
     changedAt = millis();
   }
   if (up) {
+    trying = false;
     if (setupOn && millis() - changedAt >= SETUP_STAY) {
       setupOn = false;
       WiFi.softAPdisconnect(true);
@@ -191,10 +202,23 @@ uint8_t CheckWifi(void)
     }
     return 1;
   }
-  if (!setupOn && (Networks == 0 || millis() - changedAt >= SETUP_AFTER))
+  if (trying) {
+    if (millis() - addedAt < SETUP_ANSWER)
+      return 0;
+    if (setupOn) {
+      setupOn = false;
+      WiFi.softAPdisconnect(true);
+      Serial.println("Network " SETUP_NAME " stopped, to try the added network");
+    }
+    if (millis() - addedAt >= SETUP_TRY) {
+      trying = false;
+      setupOn = StartSetup();
+    }
+  }
+  if (!trying && !setupOn && (Networks == 0 || millis() - changedAt >= SETUP_AFTER))
     setupOn = StartSetup();
 
-  uint32_t interval = setupOn && WiFi.softAPgetStationNum() > 0 ? 5 * WIFI_RETRY_INTERVAL : WIFI_RETRY_INTERVAL;
+  uint32_t interval = trying ? 2000 : setupOn && WiFi.softAPgetStationNum() > 0 ? 3 * WIFI_RETRY_INTERVAL : WIFI_RETRY_INTERVAL;
   if (millis() - lastTry >= interval) {
     lastTry = millis();
     if (!LoadNetworks()) {

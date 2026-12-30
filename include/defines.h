@@ -53,7 +53,9 @@
 #define WIFI_CONNECT_TIMEOUT  30000   // ms, StartWifi() gives up after this and the board starts without Wi-Fi
 #define WIFI_RETRY_INTERVAL   60000   // ms between reconnect attempts while the Wi-Fi is down
 #define SETUP_NAME            HOSTNAME "-Setup"
-#define SETUP_AFTER           300000  // ms without Wi-Fi before the board makes its own network (at once without any known network)
+#define SETUP_AFTER           60000   // ms without Wi-Fi before the board makes its own network (at once without any known network)
+#define SETUP_ANSWER          3000    // ms that it stays after a network was added on the config page, to send the answer
+#define SETUP_TRY             40000   // ms to connect to the networks then; if that fails, it comes back
 #define SETUP_STAY            60000   // ms that it stays after the Wi-Fi is back
 #define MAX_WIFI_FILE         2048    // bytes read from WIFI_FILE, with a 0 at the end
 bool NetworkNames(std::vector<String> *names);    // false when the file can't be read

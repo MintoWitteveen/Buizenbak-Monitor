@@ -53,7 +53,7 @@
     <label for="networkpassword">Password of that network</label>
     <input type="password" id="networkpassword" maxlength="64" autocomplete="new-password">
     <br><button class="button">Add network</button>
-    <p>Without a known network, the board makes its own after 5 minutes: <b id="setupname"></b>, password <b id="setuppassword"></b>.<br>
+    <p>If the board knows no network, it makes its own at once; if it can't reach one, after a minute: <b id="setupname"></b>, password <b id="setuppassword"></b>.<br>
        Write this down. Connect to it and open <b>http://192.168.4.1/config</b></p>
   </form>
   <form id="newlog" hidden>
@@ -164,7 +164,9 @@ byId("wifi").onsubmit = function(event) {
   }, function(data) {
     showNetworks(data);
     byId("addnetwork").value = byId("networkpassword").value = "";
-    message("Network saved", "good");
+    message(location.hostname != "192.168.4.1" ? "Network saved" :
+            "Network saved. The board now tries to connect to it, and this network stops. Go back to your own Wi-Fi. " +
+            "If it can't connect, " + data.setupname + " comes back within a minute", "good");
   });
 };
 
