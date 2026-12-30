@@ -144,22 +144,27 @@ uint8_t MintoSD(void)
   return 1;
 }
 
+uint32_t StorageSpace(void)
+{
+  static uint32_t space = 0;
+  if (space == 0) {
+    const esp_partition_t *partition =
+      esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, LOG_PARTITION);
+    space = partition ? partition->size - STORAGE_RESERVE : 0;
+  }
+  return space;
+}
+
 // Room for POWER_LOG and OLD_LOG, the only files that grow. The lock must be held
 static uint32_t Room(void)
 {
-  static uint32_t size = 0;
-  if (size == 0) {
-    const esp_partition_t *partition =
-      esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, LOG_PARTITION);
-    size = partition ? partition->size : 0;
-  }
-  uint32_t used = STORAGE_RESERVE;
+  uint32_t space = StorageSpace(), used = 0;
   for (const char *file : { POWER_LOG, OLD_LOG }) {
     struct stat info;
     if (stat(Path(file).c_str(), &info) == 0)
       used += (info.st_size + 4095) / 4096 * 4096;      // files use whole blocks
   }
-  return used < size ? size - used : 0;
+  return used < space ? space - used : 0;
 }
 
 uint32_t StorageRoom(void)

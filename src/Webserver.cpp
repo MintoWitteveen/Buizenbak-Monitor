@@ -258,10 +258,12 @@ void SetupServerONs(void)
   server.on("/download", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, POWER_LOG, true); });
   server.on("/oldlog", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, OLD_LOG, true); });
   // All values in one request, used by the web page:
-  // {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"pickupname":"..","pickupseconds":0,"loglines":20,"warning":null}
+  // {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"pickupname":"..","pickupseconds":0,"loglines":20,"logsize":0,"logroom":0,
+  // "logspace":0,"warning":null}
   // tubeseconds and pickupseconds are null while the log has not been read; warning is a text when the memory is almost full
+  // logsize: bytes in the log, null while it can't be read; logroom: bytes left of logspace, for the log and the previous one together
   server.on("/data", HTTP_GET, [](AsyncWebServerRequest *request) {
-    uint32_t seconds, tubes, pickup;
+    uint32_t seconds, tubes, pickup, size;
     Config config;
     GetConfig(&config);
     bool on = DeviceOnTime(&seconds);
@@ -271,7 +273,9 @@ void SetupServerONs(void)
                   ",\"tubeseconds\":" + (known ? String(tubes) : String("null")) +
                   ",\"pickupname\":" + JsonText(config.pickupName) +
                   ",\"pickupseconds\":" + (known ? String(pickup) : String("null")) +
-                  ",\"loglines\":" + config.logLines + ",\"warning\":" + MemoryWarning() + "}";
+                  ",\"loglines\":" + config.logLines + ",\"logsize\":" + (FileSize(POWER_LOG, &size) ? String(size) : String("null")) +
+                  ",\"logroom\":" + StorageRoom() + ",\"logspace\":" + StorageSpace() +
+                  ",\"warning\":" + MemoryWarning() + "}";
     request->send(200, "application/json", json);
   });
   server.on("/buizenbak.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {

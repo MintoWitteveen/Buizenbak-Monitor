@@ -97,6 +97,7 @@ bool RenameFile(const char *From, const char *To);
 bool FileSize(const char *FileName, uint32_t *Size);    // false when the card doesn't work
 int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size);
 uint32_t StorageRoom(void);         // bytes left for the logs; at 0 AppendFile() skips its text
+uint32_t StorageSpace(void);        // bytes for the logs when there are none; 0: no limit
 //=======================================================================================================================
 /*
  * Power log Stuff, see PowerLog.cpp. Only its task writes to the storage; the web server reads it

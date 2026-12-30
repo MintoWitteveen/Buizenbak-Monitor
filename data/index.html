@@ -12,6 +12,7 @@
     .label { font-size: 1.1rem; color: #666; margin-bottom: 0; }
     #pickupline { margin-top: 0.3rem; overflow-wrap: anywhere; }     /* directly below the tubes */
     .value { font-size: 2rem; margin-top: 0.3rem; }
+    #logsize { margin-bottom: 0.6rem; }
     #datetime { margin-bottom: 0; }          /* the on-time line follows directly */
     #datetime + p { margin-top: 0; }
     .button { display: inline-block; font-size: 1.1rem; padding: 0.7rem 1.4rem;
@@ -46,6 +47,7 @@
     <tbody></tbody>
   </table>
   <p id="message">Loading the log...</p>
+  <p class="label" id="logsize">Log size: ...</p>
   <a class="button" href="/download">Download log</a>
   <a class="button" href="/config">Config</a>
 </body>
@@ -63,6 +65,14 @@ function duration(seconds) {
   var m = Math.floor(seconds / 60) - 60 * h;
   var s = seconds - 3600 * h - 60 * m;
   return two(h) + ":" + two(m) + ":" + two(s);
+}
+
+// The log and the previous log share the memory. Rounded down: 100 is really full
+function memoryFull(data) {
+  if (!data.logspace)
+    return "";
+  var full = Math.floor(1000 * (1 - data.logroom / data.logspace)) / 10;
+  return ", memory " + full.toFixed(1) + "\u0025 full";   // u0025 is the percent sign, which can't be in this file
 }
 
 // Time since March 28th 2005, 18:00, by the clock of the computer or phone that shows the page
@@ -106,6 +116,8 @@ function update() {
     byId("tubes").textContent = data.tubeseconds === null ? "..." : Math.floor(data.tubeseconds / 3600);
     byId("pickupname").textContent = data.pickupname;
     byId("pickup").textContent = data.pickupseconds === null ? "..." : Math.floor(data.pickupseconds / 3600);
+    if (data.logsize !== null)               // null: just switched off, or the memory doesn't work
+      byId("logsize").textContent = "Log size: " + (data.logsize / 1024).toFixed(1) + " KB" + memoryFull(data);
     byId("warning").hidden = !data.warning;  // the memory for the log is almost full
     byId("warning").textContent = data.warning || "";
     failed = 0;

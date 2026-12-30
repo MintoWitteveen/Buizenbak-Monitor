@@ -117,6 +117,11 @@ uint32_t StorageRoom(void)
     return UINT32_MAX;
 }
 
+uint32_t StorageSpace(void)
+{
+    return 0;
+}
+
 // Size of a file, 0 when it doesn't exist. Returns false when the card doesn't work
 bool FileSize(const char *FileName, uint32_t *Size)
 {
