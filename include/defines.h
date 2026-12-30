@@ -83,6 +83,10 @@ void CheckNTP(void);                // call once a minute: asks again while ther
 #endif
 #define STORAGE_ERROR         "The " STORAGE_NAME " is missing or not working"
 #define RESTART_LOG           "Restarts.txt"  // one line per restart
+#define OLD_RESTART_LOG       "OldRestarts.txt"   // RESTART_LOG when it got larger than MAX_RESTART_LOG
+#define MAX_RESTART_LOG       4096            // bytes, about 85 restarts
+#define STORAGE_RESERVE       32768           // bytes the logs never use, so that everything else keeps working when they are full
+#define STORAGE_LOW           131072          // bytes: with less room the web page warns; enough for about 2000 sessions
 extern bool SdReady;                // true while the SD card or memory works
 extern volatile bool SdPaused;      // true while nothing may use the card: the power can go any moment. Set by PowerLogTask
 uint8_t MintoSD(void);              // opens it: returns 1 when it works
@@ -92,6 +96,7 @@ bool DeleteFile(const char *FileName);
 bool RenameFile(const char *From, const char *To);
 bool FileSize(const char *FileName, uint32_t *Size);    // false when the card doesn't work
 int ReadFile(const char *FileName, uint32_t Offset, uint8_t *Buffer, size_t Size);
+uint32_t StorageRoom(void);         // bytes left for the logs; at 0 AppendFile() skips its text
 //=======================================================================================================================
 /*
  * Power log Stuff, see PowerLog.cpp. Only its task writes to the storage; the web server reads it

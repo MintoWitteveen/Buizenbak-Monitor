@@ -90,6 +90,19 @@ static String JsonText(const char *text)
   return json + "\"";
 }
 
+// Text for the web page when the logs have almost filled the memory, as JSON. A new log only makes room by removing OLD_LOG
+static String MemoryWarning(void)
+{
+  uint32_t room = StorageRoom(), oldSize;
+  if (room >= STORAGE_LOW)
+    return "null";
+  bool oldLog = FileSize(OLD_LOG, &oldSize) && oldSize >= STORAGE_LOW / 2;
+  return JsonText((String(room > 0 ? "The memory for the log is almost full. "
+                                   : "The memory for the log is full: nothing is logged any more. ") +
+                   (oldLog ? "Download the previous log on the config page, then start a new log there: that removes the previous one."
+                           : "Download the log, then start a new log on the config page.")).c_str());
+}
+
 // The answer to the config page. Only the names of the networks, never their passwords
 static String Settings(const Config &config)
 {
@@ -245,8 +258,8 @@ void SetupServerONs(void)
   server.on("/download", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, POWER_LOG, true); });
   server.on("/oldlog", HTTP_GET, [](AsyncWebServerRequest *request) { SendLog(request, OLD_LOG, true); });
   // All values in one request, used by the web page:
-  // {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"pickupname":"..","pickupseconds":0,"loglines":20}
-  // tubeseconds and pickupseconds are null while the log has not been read
+  // {"datetime":"..","on":true,"seconds":0,"tubeseconds":0,"pickupname":"..","pickupseconds":0,"loglines":20,"warning":null}
+  // tubeseconds and pickupseconds are null while the log has not been read; warning is a text when the memory is almost full
   server.on("/data", HTTP_GET, [](AsyncWebServerRequest *request) {
     uint32_t seconds, tubes, pickup;
     Config config;
@@ -258,7 +271,7 @@ void SetupServerONs(void)
                   ",\"tubeseconds\":" + (known ? String(tubes) : String("null")) +
                   ",\"pickupname\":" + JsonText(config.pickupName) +
                   ",\"pickupseconds\":" + (known ? String(pickup) : String("null")) +
-                  ",\"loglines\":" + config.logLines + "}";
+                  ",\"loglines\":" + config.logLines + ",\"warning\":" + MemoryWarning() + "}";
     request->send(200, "application/json", json);
   });
   server.on("/buizenbak.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {

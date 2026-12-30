@@ -144,12 +144,46 @@ uint8_t MintoSD(void)
   return 1;
 }
 
-// After a failure PowerLog.cpp calls MintoSD() again
+// Room for POWER_LOG and OLD_LOG, the only files that grow. The lock must be held
+static uint32_t Room(void)
+{
+  static uint32_t size = 0;
+  if (size == 0) {
+    const esp_partition_t *partition =
+      esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, LOG_PARTITION);
+    size = partition ? partition->size : 0;
+  }
+  uint32_t used = STORAGE_RESERVE;
+  for (const char *file : { POWER_LOG, OLD_LOG }) {
+    struct stat info;
+    if (stat(Path(file).c_str(), &info) == 0)
+      used += (info.st_size + 4095) / 4096 * 4096;      // files use whole blocks
+  }
+  return used < size ? size - used : 0;
+}
+
+uint32_t StorageRoom(void)
+{
+  static uint32_t room = UINT32_MAX;    // the last one, for while the memory can't be used
+  StoreGuard guard;
+  if (SdReady && !SdPaused)
+    room = Room();
+  return room;
+}
+
+/*
+ * After a failure PowerLog.cpp calls MintoSD() again. A full memory is not a failure: that would also stop the downloads
+ * and the config page, and a new log could not be started any more. So the text is skipped then.
+ */
 uint8_t AppendFile(const char *FileName, const char *Text)
 {
   StoreGuard guard;
   if (!SdReady || SdPaused)
     return 0;
+  if (Room() == 0) {
+    Serial.printf("The memory is full, not written to %s: %s", FileName, Text);
+    return 1;
+  }
   SdReady = WriteText(FileName, Text, true);
   return SdReady;
 }

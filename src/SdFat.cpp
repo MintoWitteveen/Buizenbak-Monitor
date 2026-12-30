@@ -111,6 +111,12 @@ bool RenameFile(const char *From, const char *To)
     return SdReady;                     // PowerLog.cpp retries MintoSD()
 }
 
+// Only the memory of the board can get full, see FlashStore.cpp
+uint32_t StorageRoom(void)
+{
+    return UINT32_MAX;
+}
+
 // Size of a file, 0 when it doesn't exist. Returns false when the card doesn't work
 bool FileSize(const char *FileName, uint32_t *Size)
 {

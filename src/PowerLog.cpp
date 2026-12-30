@@ -198,10 +198,13 @@ static bool CloseSession(void)
   return DeleteFile(SESSION_FILE);
 }
 
-// One line per restart of the board in RESTART_LOG, to see crashes and watchdog restarts
+// One line per restart of the board in RESTART_LOG, to see crashes and watchdog restarts. Only the last ones are kept
 static bool LogRestart(void)
 {
   char when[24], line[80];
+  uint32_t size;
+  if (!FileSize(RESTART_LOG, &size) || (size > MAX_RESTART_LOG && !RenameFile(RESTART_LOG, OLD_RESTART_LOG)))
+    return false;
   FormatMoment(when, sizeof(when), 0);
   snprintf(line, sizeof(line), "%s,%s\r\n", when, RestartReason());
   return AppendFile(RESTART_LOG, line);

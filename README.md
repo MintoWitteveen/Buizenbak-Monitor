@@ -110,7 +110,7 @@ The page doesn't show the passwords of your networks, but they are stored unencr
 
 ## Storage
 
-The log, the settings and the Wi-Fi networks are in the memory of the board itself, in a separate part of 1.25 MB: enough for well over 10,000 sessions. That part uses LittleFS, which is made to survive a power cut. Uploading the program or the web pages doesn't touch it, but erasing the whole flash memory does.
+The log, the settings and the Wi-Fi networks are in the memory of the board itself, in a separate part of 1.25 MB: enough for about 20,000 sessions, in the log and the previous log together. When that is almost full, the web page shows a warning: download the logs and start a new one. If it gets completely full, nothing more is logged until you do. That part uses LittleFS, which is made to survive a power cut. Uploading the program or the web pages doesn't touch it, but erasing the whole flash memory does.
 
 If the board breaks, the log is gone, so click **Download log** now and then to keep a copy.
 

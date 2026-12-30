@@ -23,6 +23,7 @@
     @media (max-width: 700px) { th, td { padding: 0.4rem 0.2rem; font-size: 0.85rem; } }   /* phone */
     #offline { display: none; color: #d00000; font-size: 1.5rem; font-weight: bold; }
     .offline #offline { display: block; }
+    #warning { max-width: 40rem; margin: 1rem auto; color: #d00000; font-weight: bold; }
     .offline #values { opacity: 0.3; }
   </style>
 </head>
@@ -39,6 +40,7 @@
     <p class="label">Total runtime of the KT120 tubes is <b id="tubes">...</b> hours</p>
     <p class="label" id="pickupline">Total runtime of the <span id="pickupname">pickup element</span> is <b id="pickup">...</b> hours</p>
   </div>
+  <p id="warning" hidden></p>
   <table id="log">
     <thead><tr><th>Switched on</th><th>Switched off</th><th>Time on</th></tr></thead>
     <tbody></tbody>
@@ -104,6 +106,8 @@ function update() {
     byId("tubes").textContent = data.tubeseconds === null ? "..." : Math.floor(data.tubeseconds / 3600);
     byId("pickupname").textContent = data.pickupname;
     byId("pickup").textContent = data.pickupseconds === null ? "..." : Math.floor(data.pickupseconds / 3600);
+    byId("warning").hidden = !data.warning;  // the memory for the log is almost full
+    byId("warning").textContent = data.warning || "";
     failed = 0;
     document.body.className = "";
   };

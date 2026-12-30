@@ -137,6 +137,11 @@ bool ConfigStep(bool totalKnown, uint32_t loggedSeconds)
     if (ok && config.newLog)            // the power was cut while starting a new log
       ok = renamed = FinishNewLog(&config);
   } else if (kind == NEW_LOG) {
+    // OLD_LOG alone fills the memory, so nothing could be logged since. An empty log doesn't replace it: remove it here, and
+    // not in FinishNewLog(), which after a power cut would remove the log that has just been renamed
+    uint32_t size;
+    if (StorageRoom() == 0 && FileSize(POWER_LOG, &size) && size == 0)
+      DeleteFile(OLD_LOG);
     uint32_t hours = (loggedSeconds + 1800) / 3600;
     config.tubeStartHours = newTubes ? 0 : min(config.tubeStartHours + hours, (uint32_t)MAX_START_HOURS);
     config.pickupStartHours = newPickup ? 0 : min(config.pickupStartHours + hours, (uint32_t)MAX_START_HOURS);
