@@ -7,16 +7,17 @@ SemaphoreHandle_t ValuesLock;     // guards the strings above, created at the st
 
 // Clears the password of the config page when the BOOT button is held, for when it has been forgotten
 static void CheckResetButton(void) {
-  static uint32_t since = 0;            // 0: not pressed
-  if (digitalRead(RESET_BUTTON_PIN) == HIGH) {
-    since = 0;
+  static bool pressed = false;
+  static uint32_t since = 0;
+  bool low = digitalRead(RESET_BUTTON_PIN) == LOW;
+  if (!low || !pressed) {               // an upload over USB also makes this pin low for a moment
+    pressed = low;
+    since = millis();
     return;
   }
-  if (since == 0)
-    since = millis() | 1;
   if (millis() - since < RESET_BUTTON_MS)
     return;
-  since = millis() | 1;
+  since = millis();
   Config config;
   if (!GetConfig(&config) || config.password[0] == 0)
     return;
