@@ -61,6 +61,16 @@
 bool NetworkNames(std::vector<String> *names);    // false when the file can't be read
 // Adds a network (or changes its password) or removes it. Returns the error, or nullptr when it is saved
 const char *ChangeNetwork(const String &name, const String &password, bool remove);
+// Searching for networks, for the config page. CheckWifi() does it, a few seconds after AskScan()
+#define MAX_FOUND_NETWORKS    30
+struct FoundNetwork {
+  String name;
+  int    signal;                    // dBm: -50 is strong, -80 is weak
+  bool   open;                      // without a password
+};
+enum ScanState { SCAN_NONE, SCAN_BUSY, SCAN_DONE, SCAN_FAILED };
+void AskScan(void);
+ScanState ScanResult(std::vector<FoundNetwork> *found);   // the strongest first; only filled for SCAN_DONE
 void StartWifi(void);
 uint8_t CheckWifi(void);            // call every second: returns 1 when connected, and reconnects when needed
 //=======================================================================================================================

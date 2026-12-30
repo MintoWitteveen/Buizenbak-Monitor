@@ -10,6 +10,7 @@
     label { display: block; font-size: 1.1rem; color: #666; margin: 1.5rem 0 0.4rem; }
     input { font: inherit; font-size: 1.2rem; padding: 0.5rem; width: 14rem; max-width: 80vw; box-sizing: border-box; text-align: center; }
     #pickupname { width: 20rem; }
+    select { font: inherit; font-size: 1.1rem; padding: 0.5rem; max-width: 90vw; margin-top: 0.8rem; }
     .button { display: inline-block; font-family: Arial; font-size: 1.1rem; padding: 0.7rem 1.4rem; margin-top: 1.5rem;
               border: 0; border-radius: 6px; background: #0a6ebd; color: white; text-decoration: none; cursor: pointer; }
     .small { padding: 0.3rem 0.8rem; font-size: 0.9rem; margin: 0.2rem 0 0.2rem 0.6rem; background: #666; }
@@ -48,6 +49,8 @@
   <form id="wifi" hidden>
     <h3>Wi-Fi networks</h3>
     <ul id="networks"></ul>
+    <button type="button" class="button small" id="search">Search for networks</button><br>
+    <select id="found" aria-label="Networks found" hidden></select>
     <label for="addnetwork">Name of a new network (or a known one, to change its password)</label>
     <input type="text" id="addnetwork" maxlength="31" autocapitalize="off" autocomplete="off" required>
     <label for="networkpassword">Password of that network</label>
@@ -153,6 +156,58 @@ byId("settings").onsubmit = function(event) {
     show(data);
     message("Saved", "good");
   });
+};
+
+// Asks the board to search, and then every second whether it is ready. The connection can be gone for a moment meanwhile
+function search(step, tries) {
+  function again() { setTimeout(function() { search("result", tries - 1); }, 1000); }
+  function stop(text) {
+    byId("search").disabled = false;
+    message(text, "error");
+  }
+  fetch("/config", { method: "POST", body: new URLSearchParams({ password: byId("password").value, scan: step }) }).then(function(response) {
+    return response.text().then(function(text) {
+      if (response.status == 202 && tries > 0)
+        again();
+      else if (response.status == 200)
+        showFound(JSON.parse(text));
+      else
+        stop(response.status == 202 ? "The search takes too long, try again" : text);
+    });
+  }).catch(function() {
+    if (tries > 0)
+      again();
+    else
+      stop("No connection with the board");
+  });
+}
+
+function showFound(networks) {
+  var list = byId("found");
+  list.textContent = "";
+  list.add(new Option("Choose a network", ""));
+  networks.forEach(function(network) {
+    var signal = network.signal >= -60 ? "strong" : network.signal >= -75 ? "good" : "weak";
+    list.add(new Option(network.name + " (" + signal + (network.open ? ", no password" : "") + ")", network.name));
+  });
+  list.hidden = networks.length == 0;
+  byId("search").disabled = false;
+  message(networks.length ? "" : "No networks found", "error");
+}
+
+byId("search").onclick = function() {
+  byId("search").disabled = true;
+  byId("found").hidden = true;
+  message("Searching...", "");
+  search("start", 25);
+};
+
+byId("found").onchange = function() {
+  if (!this.value)
+    return;
+  byId("addnetwork").value = this.value;
+  byId("networkpassword").value = "";
+  byId("networkpassword").focus();
 };
 
 byId("wifi").onsubmit = function(event) {

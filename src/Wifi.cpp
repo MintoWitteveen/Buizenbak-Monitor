@@ -4,6 +4,8 @@ static WiFiMulti *wifiMulti = new WiFiMulti;
 static int Networks = 0;                      // number of networks read from WIFI_FILE
 static volatile bool NetworksChanged = false; // on the config page: read them again
 static volatile bool NetworkAdded = false;    // and try to connect
+static ScanState Scan = SCAN_NONE;            // this and Found are guarded by LOCK_VALUES()
+static std::vector<FoundNetwork> Found;
 
 /*
  * WIFI_FILE has one network per line: name,password
@@ -62,19 +64,29 @@ bool NetworkNames(std::vector<String> *names)
   return true;
 }
 
+// WIFI_FILE can't hold other names
+static bool ValidName(const String &name)
+{
+  String trimmed = name;
+  trimmed.trim();
+  for (char c : name)
+    if ((uint8_t)c < ' ')
+      return false;
+  return name.length() >= 1 && name.length() <= 31 && name[0] != '#' && name.indexOf(',') < 0 && trimmed == name;
+}
+
 const char *ChangeNetwork(const String &name, const String &password, bool remove)
 {
   if (!remove) {
-    String trimmedName = name, trimmedPassword = password;
-    trimmedName.trim();
+    String trimmedPassword = password;
     trimmedPassword.trim();
-    if (name.length() < 1 || name.length() > 31 || name[0] == '#' || name.indexOf(',') >= 0 || trimmedName != name)
+    if (!ValidName(name))
       return "The name of a network has 1 to 31 characters, without a comma, a space at the start or end, or # at the start";
     if ((password.length() > 0 && password.length() < 8) || password.length() > 64 || trimmedPassword != password)
       return "The password of a network has 8 to 64 characters, without a space at the start or end; leave it empty for an open network";
-    for (char c : name + password)
+    for (char c : password)
       if ((uint8_t)c < ' ')
-        return "The name or password has a character that can't be used";
+        return "The password has a character that can't be used";
   }
   std::vector<String> lines;
   if (!ReadLines(&lines))
@@ -162,6 +174,49 @@ void StartWifi(void) {
   }
 }
 
+void AskScan(void)
+{
+  LOCK_VALUES();
+  Scan = SCAN_BUSY;
+  UNLOCK_VALUES();
+}
+
+ScanState ScanResult(std::vector<FoundNetwork> *found)
+{
+  LOCK_VALUES();
+  ScanState state = Scan;
+  if (found && state == SCAN_DONE)
+    *found = Found;
+  UNLOCK_VALUES();
+  return state;
+}
+
+// Takes about 2 seconds. In that time the web page answers slowly, also through the network of the board itself
+static void ScanNetworks(void)
+{
+  int count = WiFi.scanNetworks(false, false, false, 120);
+  if (count < 0 && WiFi.status() != WL_CONNECTED) {     // not possible while it tries to connect: stop that first
+    WiFi.disconnect();
+    delay(100);
+    count = WiFi.scanNetworks(false, false, false, 120);
+  }
+  std::vector<FoundNetwork> found;
+  for (int i = 0; i < count && found.size() < MAX_FOUND_NETWORKS; i++) {      // the strongest comes first
+    FoundNetwork network = { WiFi.SSID(i), WiFi.RSSI(i), WiFi.encryptionType(i) == WIFI_AUTH_OPEN };
+    bool known = false;                                 // several access points can have the same name
+    for (const FoundNetwork &other : found)
+      known = known || other.name == network.name;
+    if (!known && ValidName(network.name))
+      found.push_back(network);
+  }
+  WiFi.scanDelete();
+  Serial.printf("Searched for Wi-Fi networks: %d\r\n", count);
+  LOCK_VALUES();
+  Found.swap(found);
+  Scan = count < 0 ? SCAN_FAILED : SCAN_DONE;
+  UNLOCK_VALUES();
+}
+
 /*
  * Called every second. Only checks the status: wifiMulti->run() scans and connects, which blocks for
  * several seconds, so that is done at most once every WIFI_RETRY_INTERVAL while the connection is down, and less often
@@ -174,6 +229,8 @@ uint8_t CheckWifi(void)
   static uint32_t lastTry = 0, changedAt = 0, addedAt = 0;
   static bool wasUp = false, setupOn = false;
   static bool trying = false;   // a network was added through the network of the board itself
+  if (ScanResult(nullptr) == SCAN_BUSY)
+    ScanNetworks();
   if (NetworksChanged) {
     NetworksChanged = false;
     delete wifiMulti;           // it has no function to remove a network

@@ -138,6 +138,29 @@ static bool ParseNumber(const String &text, uint32_t min, uint32_t max, uint32_t
   return true;
 }
 
+static void SendScan(AsyncWebServerRequest *request, bool start)
+{
+  std::vector<FoundNetwork> found;
+  ScanState state = ScanResult(&found);
+  if ((start && state != SCAN_BUSY) || state == SCAN_NONE) {
+    AskScan();
+    state = SCAN_BUSY;
+  }
+  if (state == SCAN_BUSY) {
+    request->send(202, "text/plain", "Searching");
+    return;
+  }
+  if (state == SCAN_FAILED) {
+    request->send(503, "text/plain", "The search didn't work, try again");
+    return;
+  }
+  String json = "[";
+  for (const FoundNetwork &network : found)
+    json += String(json.length() > 1 ? "," : "") + "{\"name\":" + JsonText(network.name.c_str()) +
+            ",\"signal\":" + network.signal + ",\"open\":" + (network.open ? "true" : "false") + "}";
+  request->send(200, "application/json", json + "]");
+}
+
 /*
  * The config page sends the password with every request, so there is nothing to log out of. Answers with the settings.
  * password           check the password
@@ -145,6 +168,8 @@ static bool ParseNumber(const String &text, uint32_t min, uint32_t max, uint32_t
  * password, hours, pickupname, pickuphours, loglines    save the settings (one or more)
  * password, addnetwork, networkpassword    add a Wi-Fi network, or change its password
  * password, removenetwork                  remove a Wi-Fi network
+ * password, scan     search for Wi-Fi networks. With scan=start it answers 202; ask again with scan=result until it is 200:
+ *                    [{"name":"..","signal":-60,"open":false}], the strongest first
  * password, newlog, newtubes, newpickup    start a new log; the last two (optional) set the hours of that part to 0
  */
 static void HandleConfig(AsyncWebServerRequest *request)
@@ -189,6 +214,11 @@ static void HandleConfig(AsyncWebServerRequest *request)
       request->send(401, "text/plain", "Wrong password");
       return;
     }
+  }
+
+  if (!changed && request->hasParam("scan", true)) {
+    SendScan(request, value("scan") == "start");
+    return;
   }
 
   if (request->hasParam("hours", true)) {
