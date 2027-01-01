@@ -65,6 +65,7 @@ static bool WasFormatted(void)
   return false;
 }
 
+#ifdef SD_CHIP_SELECT_PIN         // a board without SD pins in defines.h never had a card
 // Copies one file from the card, unless it is already here. Returns false when that failed
 static bool CopyFromCard(SdFat &card, const char *FileName)
 {
@@ -123,6 +124,7 @@ static void ImportFromCard(void)
   digitalWrite(SD_POWER_PIN, LOW);
 #endif
 }
+#endif
 
 uint8_t MintoSD(void)
 {
@@ -138,8 +140,10 @@ uint8_t MintoSD(void)
     if (!LittleFS.format() || !LittleFS.begin(false, LOG_FOLDER, 5, LOG_PARTITION))
       return 0;
   }
+#ifdef SD_CHIP_SELECT_PIN
   if (!SdReady)
     ImportFromCard();
+#endif
   SdReady = true;
   return 1;
 }

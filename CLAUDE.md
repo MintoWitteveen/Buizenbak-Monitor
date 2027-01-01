@@ -5,25 +5,26 @@ ESP32 (Arduino framework, PlatformIO) firmware that logs when Oomsjaak's Buizenb
 ## Commands
 
 ```
-pio run                                # build the firmware for both boards
-pio run -e ttgo-t8-s2 -t buildfs       # build the filesystem image (data/)
-pio run -e ttgo-t8-s2 -t upload        # upload the firmware
-pio run -e ttgo-t8-s2 -t uploadfs      # upload the web pages and the picture
-pio device monitor -e ttgo-t8-s2       # serial monitor, 115200 baud
+pio run                                  # build the firmware for all boards
+pio run -e Buizenbak-Monitor -t buildfs  # build the filesystem image (data/)
+pio run -e Buizenbak-Monitor -t upload   # upload the firmware
+pio run -e Buizenbak-Monitor -t uploadfs # upload the web pages and the picture
+pio device monitor -e Buizenbak-Monitor  # serial monitor, 115200 baud
 ```
 
 If `pio` is not on the PATH: `~/.platformio/penv/Scripts/pio.exe`.
 
 There are no automated tests. Check a change by building it; behaviour can only be checked on the board.
 
-There are two boards, with the same functions:
+There are three boards, with the same functions:
 
 | Environment | Board | Port | Web page |
 |---|---|---|---|
+| `Buizenbak-Monitor` | ESP32-WROOM-32: the one that is built into the amplifier | COM18 | `buizenbak-monitor.local` |
 | `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1 | COM20 | `buizenbak.local` |
 | `ttgo-t1` | LilyGO TTGO T-Display (display deliberately unused) | COM5 | `buizenbakmwi.local` |
 
-Always give `-e` when uploading: without it both boards are written. Don't upload to another port: other boards may be connected to this PC.
+Always give `-e` when uploading: without it all boards are written. Don't upload to another port: other boards may be connected to this PC.
 
 Every upload restarts the board: the log gets an estimated `OFF` line and a new session. After a change in `data/` only, `uploadfs` is enough; after a change in the code only, `upload`.
 
@@ -33,7 +34,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 |---|---|
 | `src/main.cpp` | setup and loop, watchdog, the `.local` name (mDNS) |
 | `src/PowerLog.cpp` | the task that watches the power signal and writes the log |
-| `src/SdFat.cpp`, `src/FlashStore.cpp` | storage: the SD card, or with `LOG_IN_FLASH` the memory of the board; the same functions. Both boards have `LOG_IN_FLASH`, so `SdFat.cpp` is not used |
+| `src/SdFat.cpp`, `src/FlashStore.cpp` | storage: the SD card, or with `LOG_IN_FLASH` the memory of the board; the same functions. All boards have `LOG_IN_FLASH`, so `SdFat.cpp` is not used |
 | `partitions_log_in_flash.csv` | flash layout for `LOG_IN_FLASH` |
 | `src/Webserver.cpp` | HTTP routes and page placeholders |
 | `src/Config.cpp` | the settings of the config page (`Config.txt`) |
@@ -46,13 +47,13 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 ## Rules
 
 - **Watchdog:** it guards `setup()` (`WATCHDOG_STARTUP_S`) and `loop()` (`WATCHDOG_TIMEOUT_S`). Keep the waiting times in `setup()` together well below the first one. In a test on the ESP32-S2 it took twice the set time (24 s instead of 12).
-- **Power signal:** GPIO17 on both boards, on purpose: the user wants the same pin everywhere. Pins that can't be shared: 27 (memory on the ESP32-S2) and 4 (display backlight on the T-Display).
-- **Boards:** everything that differs is in the `BOARD_...` blocks at the top of `defines.h`. The ESP32-S2 has one core (never pin a task to core 1; use `ARDUINO_RUNNING_CORE`) and uses GPIO26 to 32 for its memory. Build for both boards after a change in the code.
+- **Power signal:** GPIO17 on all boards, on purpose: the user wants the same pin everywhere. Pins that can't be shared: 27 (memory on the ESP32-S2) and 4 (display backlight on the T-Display).
+- **Boards:** everything that differs is in the `BOARD_...` blocks at the top of `defines.h`. The ESP32-S2 has one core (never pin a task to core 1; use `ARDUINO_RUNNING_CORE`) and uses GPIO26 to 32 for its memory. Build for all boards after a change in the code.
 - **Power-off logging comes first.** The board only has a few seconds of power after the signal goes low. `PowerLogTask` runs at a higher priority than `loop()` and starts first in `setup()`. Don't add anything that can delay it.
 - **Storage:** the boards don't use an SD card any more; the README leaves it out on purpose. Older names (`MintoSD`, `SdReady`, `SdPaused`) and "the card" in comments mean the memory of the board. Only `PowerLogTask` writes. All access goes through the functions in `SdFat.cpp` or `FlashStore.cpp` (keep both the same), which hold a lock; don't use `sd` or `SdFile` elsewhere. Keep each locked operation short.
 - **`SdPaused`:** nothing may touch the files for `SD_PAUSE_US` after the `OFF` line has been written, or after a start with the signal low, because the power can go during a write. The storage functions then fail without setting `SdReady` to false, and the web server answers 423. Don't add access that gets around it.
 - **`Session.txt`** holds the estimated `OFF` line for a session that ends without one. `CloseSession()` adds it to the log only when the last log line is an `ON` line. The log format is also parsed in `data/index.html` and `data/usage.html`: change them together.
-- **`LOG_IN_FLASH`:** the files are on LittleFS in the partition `log`. Its subtype 0x40 keeps SPIFFS and `uploadfs` away from it; don't change that or its place, or the log is lost. This LittleFS version ignores `O_APPEND`: `WriteText()` goes to the end itself. The memory is only formatted when it never was before. While there is no `Wifi.txt`, the files are copied from an SD card, if there is one.
+- **`LOG_IN_FLASH`:** the files are on LittleFS in the partition `log`. Its subtype 0x40 keeps SPIFFS and `uploadfs` away from it; don't change that or its place, or the log is lost. This LittleFS version ignores `O_APPEND`: `WriteText()` goes to the end itself. The memory is only formatted when it never was before. While there is no `Wifi.txt`, the files are copied from an SD card, if there is one; not on a board without SD pins in `defines.h` (`Buizenbak-Monitor`).
 - **New log:** `ConfigStep()` first saves the new start hours with `new_log=1`, then renames the log to `OldLog.txt`, then removes that mark, so a power cut in between is finished at the next start. Keep that order.
 - **Full memory:** the logs leave `STORAGE_RESERVE` bytes free. At that point `AppendFile()` skips the line but reports success, on purpose: a write that really fails sets `SdReady` to false, and then the downloads, the config page and "new log" stop too. `/data` has a `warning` text below `STORAGE_LOW`. `Restarts.txt` is moved to `OldRestarts.txt` at `MAX_RESTART_LOG`.
 - **BOOT button** (GPIO0) held for 10 s in `loop()` clears the password of the config page. A serial port that sets only DTR presses it too.
