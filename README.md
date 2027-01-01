@@ -25,7 +25,7 @@ The board asks for the time when it starts and then every 3 hours. In between, i
 | | ESP32-WROOM-32 | T8 ESP32-S2 | T-Display |
 |---|---|---|---|
 | Name in PlatformIO | `Buizenbak-Monitor` | `ttgo-t8-s2` | `ttgo-t1` |
-| Web page | `http://buizenbak-monitor.local/` | `http://buizenbak.local/` | `http://buizenbakmwi.local/` |
+| Web page | `http://buizenbak-monitor.local/` | `http://buizenbak-monitor-t8.local/` | `http://buizenbak-monitor-mwi.local/` |
 | USB port | `COM18` | `COM20` | `COM5` |
 | **Power signal from Oomsjaak's Buizenbak (high = on, low = off)** | **GPIO17** | **GPIO17** | **GPIO17** |
 
@@ -54,7 +54,7 @@ After fitting new tubes or a new pickup element:
 
 ## Web page
 
-Open `http://buizenbak-monitor.local/` (ESP32-WROOM-32), `http://buizenbak.local/` (T8) or `http://buizenbakmwi.local/` (T-Display) on a device in the same network as the board. Each board has its own log and settings. Some devices, such as older Android phones, can't find `.local` names: use `http://<IP address of the board>/` there. The names are set with `LOCAL_NAME` in `include/defines.h`.
+Open `http://buizenbak-monitor.local/` (ESP32-WROOM-32), `http://buizenbak-monitor-t8.local/` (T8) or `http://buizenbak-monitor-mwi.local/` (T-Display) on a device in the same network as the board. Each board has its own log and settings. Some devices, such as older Android phones, can't find `.local` names: use `http://<IP address of the board>/` there. The names are set with `LOCAL_NAME` in `include/defines.h`.
 
 The page shows:
 

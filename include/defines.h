@@ -14,7 +14,7 @@
  * LOG_IN_FLASH     no SD card: the log and the settings are in the memory of the board (FlashStore.cpp). Also needs
  *                  board_build.partitions in platformio.ini. The SD pins are then only used to copy the files of a card once;
  *                  leave them out for a board that never had a card
- * LOCAL_NAME       the web page is at http://LOCAL_NAME.local/ (lower case, no spaces); different for each board
+ * LOCAL_NAME       the web page is at http://LOCAL_NAME.local/ (lower case, no spaces): the same name as HOSTNAME
  */
 #if defined(BOARD_WROOM32)            // ESP32-WROOM-32, the board that is built into the tube amplifier
   #define HOSTNAME            "Buizenbak-Monitor"
@@ -22,7 +22,7 @@
   #define LOG_IN_FLASH
 #elif defined(BOARD_TTGO_T1)          // LilyGO TTGO T-Display, without an SD card
   #define HOSTNAME            "Buizenbak-Monitor-MWI"
-  #define LOCAL_NAME          "buizenbakmwi"
+  #define LOCAL_NAME          "buizenbak-monitor-mwi"
   #define LOG_IN_FLASH
   // Chip select not on GPIO2: that is a boot strapping pin, and the card pulling it high blocked uploads
   #define SD_MISO_PIN         33
@@ -31,7 +31,7 @@
   #define SD_CHIP_SELECT_PIN  32
 #elif defined(BOARD_TTGO_T8_S2)       // LilyGO TTGO T8 ESP32-S2; its SD card slot is not needed
   #define HOSTNAME            "Buizenbak-Monitor-T8"
-  #define LOCAL_NAME          "buizenbak"
+  #define LOCAL_NAME          "buizenbak-monitor-t8"
   #define LOG_IN_FLASH
   #define SD_MISO_PIN         13
   #define SD_MOSI_PIN         11

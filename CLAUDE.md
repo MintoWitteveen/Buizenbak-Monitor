@@ -21,8 +21,8 @@ There are three boards, with the same functions:
 | Environment | Board | Port | Web page |
 |---|---|---|---|
 | `Buizenbak-Monitor` | ESP32-WROOM-32: the one that is built into the amplifier | COM18 | `buizenbak-monitor.local` |
-| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1 | COM20 | `buizenbak.local` |
-| `ttgo-t1` | LilyGO TTGO T-Display (display deliberately unused) | COM5 | `buizenbakmwi.local` |
+| `ttgo-t8-s2` | LilyGO TTGO T8 ESP32-S2 V1.1 | COM20 | `buizenbak-monitor-t8.local` |
+| `ttgo-t1` | LilyGO TTGO T-Display (display deliberately unused) | COM5 | `buizenbak-monitor-mwi.local` |
 
 Always give `-e` when uploading: without it all boards are written. Don't upload to another port: other boards may be connected to this PC.
 
@@ -65,7 +65,7 @@ Every upload restarts the board: the log gets an estimated `OFF` line and a new 
 - **Config:** `PowerLogTask` reads and writes `Config.txt` in `ConfigStep()`; the web server uses `GetConfig()` and `SaveConfig()`. The comment at the top of `Config.cpp` says what to change for a new setting. The password goes with every POST to `/config`; there are no sessions. Never put a password in the code, print it, or serve `Config.txt`.
 - **The pages in `data/`** must not contain percent signs other than the `%NAME%` placeholders: the template processor treats them as placeholders (no CSS percentages, no JavaScript modulo). `usage.html` reads both whole logs and adds up the days in the browser, so the board does no work for it. After changing a page, the filesystem image must be uploaded again.
 - **Include order** in `defines.h`: `SPIFFS.h` before `SdFat.h`.
-- **Names:** `LOCAL_NAME` is the address of the web page (without `.local`), different for each board, `HOSTNAME` the name the router sees. They differ on purpose.
+- **Names:** `HOSTNAME` is the name that the router sees, `LOCAL_NAME` the address of the web page (without `.local`). On each board they are the same name, `LOCAL_NAME` in lower case: the user wants it that way. Each board has its own.
 - **README.md:** the sentences about the isolation from the analog part and about Daylight Savings time were written by the user. Leave them as they are.
 - **Time** may be unavailable. Check `TimeIsSet()` before using it; the log writes `unknown`.
 - **Wi-Fi networks** are in `Wifi.txt` next to the log, read by `LoadNetworks()` and changed by `ChangeNetwork()` in `Wifi.cpp`; `Wifi.example.txt` shows the format. Never commit a real `Wifi.txt`, print passwords, or serve the file from the web server.
